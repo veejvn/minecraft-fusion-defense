@@ -30,8 +30,8 @@
 
 **Công thức đề xuất:** Blaze (blaze) + Blaze (blaze) → **Infernal Archon**
 
-- Công thức này thuộc nhóm 8 công thức Tier 2 đang Draft.
-- Không nằm trong danh sách 7 Fusion Recipes MVP đã xác nhận.
+- Công thức này thuộc nhóm 8 công thức Tier 2 được Owner xác nhận ngày 2026-11-23 (15 Recipes Confirmed).
+- Thuộc danh sách 15 Fusion Recipes MVP đã xác nhận (xem `FUSION_RECIPES.md`).
 - Chưa có quyết định về unlock condition, recipe enablement hoặc thời điểm đưa vào game.
 - Thứ tự hai nguyên liệu không làm thay đổi ý tưởng output; quy tắc vận hành cuối cùng vẫn cần tuân theo Fusion system khi được phê duyệt.
 
@@ -75,7 +75,7 @@ Solar Cataclysm — tích tụ hai lõi rồi phóng thích một đợt bùng n
 
 **Ability ID đề xuất:** solar_cataclysm
 
-Tên và ý tưởng trên chỉ là bản nháp. Đây chưa phải Ability Definition và chưa được thêm vào danh mục 12 Special Abilities MVP đã xác nhận.
+Tên và ý tưởng trên chỉ là bản nháp. Đây chưa phải Ability Definition và đã được đưa vào danh mục 20 Special Abilities MVP đã xác nhận (`ABILITY_CATALOG.md` Confirmed v2.2).
 
 Các trường cần Owner duyệt trước khi đặc tả:
 - powerCrystalCost, cooldownSeconds.
@@ -99,7 +99,7 @@ Dễ chồng lấn Inferno Archer và Blaze về ranged fire/Burn; cần khác b
 Không tự mặc định bay nên miễn nhiễm đòn đánh hoặc có thể bỏ qua Grid/Lane. Fire damage phải theo Fire Resistance và Damage Pipeline hiện hành nếu được chọn. Burn chỉ áp dụng khi Ability Definition được Owner duyệt. Fusion Output theo quy tắc chung.
 
 **Các nguyên tắc đã có của dự án vẫn được giữ nguyên:**
-- Grid MVP là 5 Lane × 9 Columns.
+- Grid MVP là 5 Lane × 10 Columns.
 - Mỗi Defender chiếm một Grid Cell; targeting được cấu hình theo từng Defender.
 - Fusion miễn phí, không tiêu Energy hoặc Power Crystal.
 - Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effect tích cực/tiêu cực từ hai nguyên liệu và có thể tấn công khi có target hợp lệ.

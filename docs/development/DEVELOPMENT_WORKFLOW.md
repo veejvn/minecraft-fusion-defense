@@ -43,7 +43,7 @@ Never promote `Draft`, `Proposed`, `Prototype` or `TBD` to `Confirmed` without O
 - Ưu tiên một phạm vi có thể kiểm chứng, ví dụ Grid, validation, Fusion hoặc Pause, sau khi các quyết định phụ thuộc đã được duyệt.
 - Trước khi làm một hệ thống, kiểm tra dữ liệu và điều kiện đầu vào chính thức.
 - Không tự thêm balance defaults hoặc placeholder runtime để vượt blocker.
-- Bảo vệ các quy tắc MVP: Grid 5×9, Fusion miễn phí và không giới hạn Lane/khoảng cách, Energy dùng Summon, Power Crystal dùng Ability, Pause đóng băng simulation, Victory/Defeat theo tài liệu.
+- Bảo vệ các quy tắc MVP: Grid 5×10, Fusion miễn phí và không giới hạn Lane/khoảng cách, Energy dùng Summon, Power Crystal dùng Ability, Pause đóng băng simulation, Victory/Defeat theo tài liệu.
 
 Đây là cách tổ chức công việc được đề xuất, không phải roadmap hay thứ tự sprint đã chốt.
 

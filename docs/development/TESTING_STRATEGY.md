@@ -10,7 +10,7 @@
 
 **Confirmed:** manual playthrough toàn bộ Grassland 5 Waves và automated tests cho core gameplay (Fusion, resources, combat, Victory/Defeat, Save & Resume). Coverage, cases/harness/fixtures, browser/OS matrix và CI gates vẫn Coding Planning TBD.
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 ## 2. Công cụ và phạm vi
 
@@ -27,14 +27,14 @@ Test files, fixtures, browser versions và commands cụ thể phải đối chi
 
 | Nhóm | Các trường hợp cần kiểm chứng |
 | --- | --- |
-| Grid/Placement | 5×9 cells, đặt Defender hợp lệ, occupancy và Energy Summon |
-| Fusion | 7 recipes; đảo thứ tự input vẫn khớp; Tier-1 + Tier-1 → Tier-2 |
-| Fusion transaction | 0 cost, mọi Lane/distance, Target Cell/Source trống; Output 100% own Max HP/no inherited statuses/attack-ready; no fixed engine Tier ceiling, chỉ bảy approved initial Recipes |
+| Grid/Placement | 5×10 cells, đặt Defender hợp lệ, occupancy và Energy Summon |
+| Fusion | 15 recipes + `fusion_master_trader`; đảo thứ tự input vẫn khớp; Tier-1 + Tier-1 → Tier-2 |
+| Fusion transaction | 0 cost, mọi Lane/distance, Target Cell/Source trống; Output 100% own Max HP/no inherited statuses/attack-ready; no fixed engine Tier ceiling, chỉ các Recipe đã duyệt (15 pairwise + `fusion_master_trader`) |
 | Resources | Initial Energy 0, +50 tại t=0 rồi +50 mỗi 3s Game Time, Unlimited cap; Crystal initial 0/cap 5; Item lifetime 10s Game Time; Enemy Energy direct/Crystal Item rewards; Pending Wave Reward và random attempt 30–60s/collect priority theo Confirmed definitions |
 | Pause | Đóng băng movement, combat, spawning, resource generation, cooldown và gameplay timers; Resume tiếp tục |
 | Combat/Enemies | 4 Enemy Types, di chuyển từ phải sang trái; hành vi chi tiết theo definitions đã duyệt |
 | Waves/End State | Một Grassland Level, 5 Waves; Defeat khi base breach; Victory sau tất cả Waves và hết Enemy |
-| Abilities | 12 required Ability definitions (11 existing IDs + Steel Guardian `iron_bastion` (effects TBD)) và owner mapping; hiệu ứng, costs, cooldowns chỉ kiểm thử khi đã có cấu hình được phê duyệt |
+| Abilities | 20 Ability definitions chiến đấu (Confirmed v2.2) + `emerald_harvest`, `grand_caravan` (PGD-03) và owner mapping; hiệu ứng, costs, cooldowns chỉ kiểm thử khi đã có cấu hình được phê duyệt |
 | Data Integrity | IDs/references/approved Recipes hợp lệ, không trùng unordered input pair, Zod validation |
 | Save & Resume | Trận tiếp tục sau reload/close; persistent unlock progression riêng |
 | Achievements / replay | Victory-only records; Defeat không cấp unlock mới; replay Victory được cộng dồn tiến độ; unlock reward không cấp trùng |

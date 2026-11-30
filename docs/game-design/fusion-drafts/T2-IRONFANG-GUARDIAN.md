@@ -30,8 +30,8 @@
 
 **Công thức đề xuất:** Iron Golem (iron_golem) + Wolf (wolf) → **Ironfang Guardian**
 
-- Công thức này thuộc nhóm 8 công thức Tier 2 đang Draft.
-- Không nằm trong danh sách 7 Fusion Recipes MVP đã xác nhận.
+- Công thức này thuộc nhóm 8 công thức Tier 2 được Owner xác nhận ngày 2026-11-23 (15 Recipes Confirmed).
+- Thuộc danh sách 15 Fusion Recipes MVP đã xác nhận (xem `FUSION_RECIPES.md`).
 - Chưa có quyết định về unlock condition, recipe enablement hoặc thời điểm đưa vào game.
 - Thứ tự hai nguyên liệu không làm thay đổi ý tưởng output; quy tắc vận hành cuối cùng vẫn cần tuân theo Fusion system khi được phê duyệt.
 
@@ -75,7 +75,7 @@ Guardian Charge — lao nhanh về phía trước để va chạm mục tiêu. �
 
 **Ability ID đề xuất:** guardian_charge
 
-Tên và ý tưởng trên chỉ là bản nháp. Đây chưa phải Ability Definition và chưa được thêm vào danh mục 12 Special Abilities MVP đã xác nhận.
+Tên và ý tưởng trên chỉ là bản nháp. Đây chưa phải Ability Definition và đã được đưa vào danh mục 20 Special Abilities MVP đã xác nhận (`ABILITY_CATALOG.md` Confirmed v2.2).
 
 Các trường cần Owner duyệt trước khi đặc tả:
 - powerCrystalCost, cooldownSeconds.
@@ -99,7 +99,7 @@ Cần tránh trở thành bản nâng cấp thuần chỉ số của Wolf hoặc
 Dự kiến là melee Defender; tầm đánh, lane targeting và khả năng di chuyển khỏi ô Grid chưa được quyết định. Không tự mặc định Defender có thể rời ô hoặc lao qua nhiều ô chỉ vì Ability tên Charge. Fusion Output tuân thủ quy tắc HP/status/readiness chung.
 
 **Các nguyên tắc đã có của dự án vẫn được giữ nguyên:**
-- Grid MVP là 5 Lane × 9 Columns.
+- Grid MVP là 5 Lane × 10 Columns.
 - Mỗi Defender chiếm một Grid Cell; targeting được cấu hình theo từng Defender.
 - Fusion miễn phí, không tiêu Energy hoặc Power Crystal.
 - Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effect tích cực/tiêu cực từ hai nguyên liệu và có thể tấn công khi có target hợp lệ.

@@ -1,7 +1,7 @@
 # MEMORY_BANK — Minecraft Fusion Defense
 
-**Cập nhật lần cuối:** 2026-11-26T22:10:00+07:00  
-**Nhánh Git hiện tại:** `main` (đã hoàn tất `/playtest` đồng bộ 1-1 + lưu preset `localStorage` + sửa triệt để VFX đòn đánh thường + cho phép kích hoạt toàn bộ 20 kỹ năng kể cả khi không có Enemy trên lane/sân; sẵn sàng để Owner chơi thử & **Cân bằng game**; chưa commit/push)
+**Cập nhật lần cuối:** 2026-11-30 (đồng bộ tài liệu theo trạng thái code tại commit `252164c`)  
+**Nhánh Git hiện tại:** `main` (HEAD `252164c`: lưới 5×10, T-14 Emerald/Villager và T-15 `/editor` + Multi-Level đã nằm trong code; các thay đổi đồng bộ tài liệu ngày 2026-11-30 chưa commit)
 
 ---
 
@@ -16,9 +16,9 @@
   - Môi trường lệnh: dùng **PowerShell** và `pnpm`. Không tự commit/push khi chưa được yêu cầu.
 
 ### Phạm vi MVP đã xác nhận (`docs/product/ROADMAP.md`, `README.md`)
-- **Level & Grid:** 1 Grassland Level, Grid 5 Rows × 9 Columns, 5 Waves; English-only UI.
-- **Thực thể & Fusion:** 5 Base Defenders, **15 Tier-2 Fusion Defenders** (mở rộng chính thức từ 7 lên toàn bộ 15 cặp ghép ngày `2026-11-23`), 4 Enemy Types (Zombie, Husk, Vindicator, Pillager — Owner đổi Spider sang Vindicator ngày 2026-11-21), **15 Fusion Recipes** (Fusion miễn phí mọi lane/khoảng cách, output tại Target Cell), **20 Special Abilities** (`ABILITY_CATALOG.md` Confirmed v2.2 — đã hoàn tất rà soát/refactor 6 kỹ năng `blizzard`, `inferno` lobbed arc, `wildfire_rush` 5 sói lửa 5 lane, `siege_volley`, `thermal_collapse` Sốc Nhiệt, `predator_mark` Vulnerable `+40%`).
-- **Tài nguyên:** Energy dùng để Summon; Power Crystal (cap 5) dùng cho Special Abilities (`1` Crystal, `0s` cooldown).
+- **Level & Grid:** Grid 5 Rows × 10 Columns (đổi từ 5×9 ngày `2026-11-28`); Grassland là level đầu tiên của hệ thống Multi-Level Campaign (PGD-04, `/editor`, `packages/game-data/levels/campaign-levels.json`); English-only UI.
+- **Thực thể & Fusion:** 5 Base Defenders chiến đấu (+ `villager` theo PGD-03), **15 Tier-2 Fusion Defenders** (+ `master_trader`; dữ liệu runtime: 22 Defenders / 16 Recipes / 22 Abilities) (mở rộng chính thức từ 7 lên toàn bộ 15 cặp ghép ngày `2026-11-23`), 4 Enemy Types (Zombie, Husk, Vindicator, Pillager — Owner đổi Spider sang Vindicator ngày 2026-11-21), **15 Fusion Recipes** (Fusion miễn phí mọi lane/khoảng cách, output tại Target Cell), **20 Special Abilities** (`ABILITY_CATALOG.md` Confirmed v2.2 — đã hoàn tất rà soát/refactor 6 kỹ năng `blizzard`, `inferno` lobbed arc, `wildfire_rush` 5 sói lửa 5 lane, `siege_volley`, `thermal_collapse` Sốc Nhiệt, `predator_mark` Vulnerable `+40%`).
+- **Tài nguyên:** Emerald (đổi tên từ Energy, PGD-03 `2026-11-27`; sinh từ Villager/Master Trader, Village Supply Chest) dùng để Summon; Power Crystal (cap 5) dùng cho Special Abilities (`1` Crystal, `0s` cooldown).
 - **Tiến độ & Unlock:** Starter Base: Iron Golem, Skeleton; Starter Recipes (3): Skeleton Sniper, Steel Guardian, Iron Ranger. Snow Golem (First Grassland Victory), Wolf (50 kills tích lũy trong trận Victory), Blaze (5 Grassland Victories); mọi Fusion Recipe tự mở khi cả 2 Base nguyên liệu mở. Replay Victory được cộng tiến độ, Defeat không cộng; Fusion optional cho điều kiện thắng.
 
 ---
@@ -28,7 +28,7 @@
 Monorepo sử dụng `pnpm@10.20.0` + Turborepo:
 - `apps/web` (`@mfd/web`): Next.js + React Host (`apps/web/components/game/phaser-host.tsx`), Playwright E2E fixtures (`apps/web/tests/e2e`, `apps/web/tests/fixtures`).
 - `packages/game` (`@mfd/game`): Phaser runtime & headless simulation engine (`src/core/`, `src/battlefield/`, `src/entities/`, `src/events/`, `src/systems/`, `src/scenes/`), unit tests trong `packages/game/tests/`.
-- `packages/game-data` (`@mfd/game-data`): Zod schemas và runtime validation cho Game Data (`src/schemas/`, `tests/validation.test.ts`).
+- `packages/game-data` (`@mfd/game-data`): Zod schemas và runtime validation cho Game Data (`src/schemas/`, `src/mvp-dataset.ts`, JSON trong `abilities/`, `entities/`, `levels/`, `recipes/`; `tests/validation.test.ts`, `tests/mvp-dataset.test.ts`).
 - `packages/config`, `packages/shared`: Hiện mới là scaffold (`.gitkeep`).
 
 **Các lệnh chính (PowerShell):**
@@ -57,6 +57,8 @@ Monorepo sử dụng `pnpm@10.20.0` + Turborepo:
 | **T-11** | Save & Resume, persistent progression | **Đã code & commit tại `03c18ae`, nghiệm thu kỹ thuật local 19/20 PASS + AC-20 chờ push CI:** Kế hoạch v1.0 (`D-76`–`D-85 = A`), báo cáo nghiệm thu `docs/reports/T-11-FINAL-ACCEPTANCE.md`; 174/174 game tests (19 tests `battle-persistence.test.ts`), 25/25 game-data tests, typecheck, build & 6/6 E2E tests PASS. |
 | **T-12** | UI, assets và playable integration | **Đã code & nghiệm thu kỹ thuật local 19/20 PASS + AC-20 chờ push CI:** `docs/reports/T-12-FINAL-ACCEPTANCE.md`; Plan v1.0 (`D-86`–`D-95 = A`), 47 PNG assets (`apps/web/public/assets/`), 15 Fusion Recipes / 20 Special Abilities v2.2, `CampaignController` + `GrasslandBattleScene` (`5×9`) + `GameShell` + Base Defender summon cooldowns (`4s/5s/7s/6s/8s`), `onToolChange` sync, kéo-thả HUD kèm ghost sprite & summon VFX, và layout responsive `100dvh`. |
 | **T-13** | MVP QA & local acceptance | **Automated QA PASS / Chờ Owner chỉnh 2 điểm, cân bằng & chơi thử ký duyệt:** `docs/reports/T-13-MVP-QA-LOCAL-ACCEPTANCE.md`; bổ sung `packages/game/tests/mvp-qa-acceptance.test.ts` (`Base-only 5-Wave Victory`, `15 Fusion Recipes`, `20 Special Abilities`, `5-Victory Progression`) & mở rộng `production-home.spec.cjs` (viewport `1280×720` & `1366×768`, 0 broken PNGs, HUD drag-and-drop summon, `/playtest`, port tách biệt `3100`). Kiểm chứng PASS: `186/186` `@mfd/game`, `25/25` `@mfd/game-data`, `pnpm typecheck`, `pnpm build`, `6/6` `test:e2e`, `2/2` `test:production`. |
+| **T-14** | Emerald Economy, Villager, Master Trader, Village Supply Chest ([PGD-03](docs/decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md)) | **Đã code** (commit `0fd4061`, 2026-11-28); `ROADMAP.md` ghi xác minh local bằng Vitest, typecheck, build và Playwright. Giá trị đã cân bằng nằm trong `packages/game-data` và được đồng bộ vào `GAME_BALANCING.md` §7.1 (2026-11-30). |
+| **T-15** | Dev Stage Studio `/editor` + Multi-Level Campaign ([PGD-04](docs/decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md)) | **Đã code** (commits `518b3ab`, `3f6133e`, `af8e169`, 2026-11-28); chưa có báo cáo nghiệm thu trong `docs/reports/`. |
 
 ---
 
@@ -128,9 +130,16 @@ Monorepo sử dụng `pnpm@10.20.0` + Turborepo:
 
 ---
 
+### Phiên 2026-11-30 — Đồng bộ tài liệu
+- Lưới 5×9 → 5×10 và các số liệu cũ (7 Recipe/12 Ability → 15 Recipe/20 Ability chiến đấu + 2 Ability kinh tế của PGD-03) được đồng bộ trong `docs/` (trừ `docs/reports/` và kế hoạch T-04..T-12 giữ nguyên làm bằng chứng lịch sử). Thêm ghi chú hậu baseline vào các tài liệu tổng quan; điền README §4 bằng lệnh đã xác minh.
+- Quy ước (Owner, 2026-11-30): **dữ liệu trong `packages/game-data` là nguồn số liệu cân bằng; docs là bản khởi điểm**. Đã sinh lại các bảng Defender/Enemy/Ability/Wave/Emerald trong `GAME_BALANCING.md` §4–§10 từ JSON; cập nhật `ENTITY_CATALOG.md`, `LEVEL_DESIGN.md`, `ABILITY_CATALOG.md` (Blizzard slow -60%, Emerald Harvest +200, mọi Ability `requiresTarget: false`), `FUSION_RECIPES.md` (Glove 10s) và ghi chú cân bằng trong PGD-03.
+- Kiểm chứng: `pnpm typecheck` PASS (3/3), `@mfd/game-data` 30/30, `@mfd/game` 206/206. Chưa chạy lại Playwright/build.
+
+---
+
 ## 5. Kế hoạch cho phiên làm việc tiếp theo (Next Session Plan)
 
 1. **Cân bằng Game Chính thức (`GAME_BALANCING.md` / `ENTITY_CATALOG.md`):**
-   - Tinh chỉnh chỉ số Defender (chi phí Energy, cooldown summon, HP/damage/attackSpeed/range), cooldown Găng Tay (`15s`), chỉ số Enemy, Wave 1–5 spawn pacing, Energy passive cadence & Ability multipliers trong `playtest-presets.ts` / `grassland-campaign-config.ts`, sau đó chốt tài liệu từ `TBD` sang `Confirmed`.
+   - Tinh chỉnh chỉ số Defender (chi phí Emerald, cooldown summon, HP/damage/attackSpeed/range), cooldown Găng Tay (`10s`, đã đồng bộ tài liệu), chỉ số Enemy, Wave 1–5 spawn pacing, nhịp Emerald (Villager/Chest) & Ability multipliers trong `playtest-presets.ts` / `grassland-campaign-config.ts`, sau đó chốt tài liệu từ `TBD` sang `Confirmed`.
 2. **Manual Playthrough 5 Waves & Đóng cổng AC-20 trên Remote CI:**
-   - Owner chơi thử trọn vẹn 5 Waves trên trình duyệt, nghiệm thu `T-13`, sau đó `git commit` + `git push` để kích hoạt & xác nhận GitHub Actions CI cho T-08–T-13.
+   - Owner chơi thử trọn vẹn 5 Waves trên trình duyệt, nghiệm thu `T-13`, sau đó `git commit` + `git push` để kích hoạt & xác nhận GitHub Actions CI cho T-08–T-15.

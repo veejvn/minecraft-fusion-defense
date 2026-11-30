@@ -1,13 +1,13 @@
 **Đường dẫn trong repository:** `docs/game-design/ABILITY_CATALOG.md`  
 **Dự án:** Minecraft Fusion Defense  
 **Trạng thái:** Confirmed v2.2 — Đã được Owner xác nhận chính thức ngày `2026-11-21` và hoàn tất đợt rà soát/refactor toàn bộ **20 Special Abilities** ngày `2026-11-23` (5 Base Defenders + 15 Tier-2 Fusion Defenders; chỉ giữ lại VFX/Animation/UI Events thuộc phạm vi `T-12` ở trạng thái `TBD`)  
-**Phạm vi:** MVP Desktop Web; chiến trường 5 × 9; 5 Base Defenders; 15 Fusion Defenders; 4 Enemy (`zombie`, `husk`, `vindicator`, `pillager`); 5 Waves tại Grassland.
+**Phạm vi:** MVP Desktop Web; chiến trường 5 × 10; 5 Base Defenders; 15 Fusion Defenders; 4 Enemy (`zombie`, `husk`, `vindicator`, `pillager`); 5 Waves tại Grassland.
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
 ## 1. Mục đích
 
-Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận của MVP** (5 Base Defenders + 7 Fusion Defenders, bao gồm Steel Guardian `iron_bastion`), quy tắc kích hoạt, hiệu ứng, cấu trúc dữ liệu `AbilityDefinition`, mã từ chối chuẩn, tình huống đặc biệt và tiêu chí nghiệm thu cho MVP. Cần đọc cùng [GDD.md](../product/GDD.md), [GAMEPLAY_MECHANICS.md](../product/GAMEPLAY_MECHANICS.md), [ENTITY_CATALOG.md](ENTITY_CATALOG.md), [FUSION_RECIPES.md](FUSION_RECIPES.md) và [T-10 Implementation Plan](../development/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md).
+Tài liệu định nghĩa danh mục **20 Special Abilities chiến đấu đã xác nhận của MVP** (5 Base Defenders + 15 Fusion Defenders, bao gồm Steel Guardian `iron_bastion`); PGD-03 (2026-11-27) bổ sung 2 Ability kinh tế `emerald_harvest` (Villager) và `grand_caravan` (Master Trader), cùng chi phí `1` Power Crystal / `0s` cooldown, `requiresTarget: false`, quy tắc kích hoạt, hiệu ứng, cấu trúc dữ liệu `AbilityDefinition`, mã từ chối chuẩn, tình huống đặc biệt và tiêu chí nghiệm thu cho MVP. Cần đọc cùng [GDD.md](../product/GDD.md), [GAMEPLAY_MECHANICS.md](../product/GAMEPLAY_MECHANICS.md), [ENTITY_CATALOG.md](ENTITY_CATALOG.md), [FUSION_RECIPES.md](FUSION_RECIPES.md) và [T-10 Implementation Plan](../development/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md).
 
 **Nhãn quyết định:** **Confirmed** = đã được Owner xác nhận (`2026-11-21`); **TBD** = chưa quyết định (chỉ còn các mục trình diễn UI/VFX/Audio thuộc phạm vi `T-12`). Các chỉ số gốc (`baseMaxHp`, `baseAttackDamage`, `armor`, `fireResistancePct`, `freezeImmune`) thuộc `ENTITY_CATALOG.md` / `GAME_BALANCING.md` và có thể được Owner tinh chỉnh sau đợt chơi thử thực nghiệm.
 
@@ -17,7 +17,7 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 2. **Kinh tế Power Crystal:** Initial `0` / cap tối đa `5`, lifetime `10` giây Game Time, random attempt mỗi `30–60` giây sinh `1` Crystal. Ngoài ra đến từ Enemy death Items và Wave Rewards (phần dư vượt cap `5` lưu vào `Pending Wave Reward`).
 3. Mỗi Base Defender và Fusion Defender trong MVP có đúng **một** Special Ability được định nghĩa (`12` Abilities tổng cộng).
 4. **Chi phí & Cooldown mặc định đã xác nhận:**
-   - **Chi phí:** `1` **Power Crystal** cho mỗi lần kích hoạt hợp lệ (áp dụng đồng nhất cho cả 12 Abilities; số nguyên cấu hình qua `powerCrystalCost` trong data).
+   - **Chi phí:** `1` **Power Crystal** cho mỗi lần kích hoạt hợp lệ (áp dụng đồng nhất cho cả 22 Abilities (20 chiến đấu + 2 kinh tế PGD-03); số nguyên cấu hình qua `powerCrystalCost` trong data).
    - **Cooldown:** `0` giây (**không có cooldown**; trường `cooldownSeconds` vẫn hỗ trợ cấu hình `>= 0` ở mức engine nhưng cấu hình MVP hiện tại là `0`).
 5. **Điều kiện kích hoạt:** Chỉ cho phép khi Game State là `PLAYING`, Defender sở hữu còn sống trên Grid và không bị vô hiệu hóa (`stun`/`freeze` trừ khi cấu hình cho phép), đủ Power Crystal, hết Cooldown (nếu cấu hình `> 0`), và có mục tiêu hợp lệ nếu cấu hình bật `requiresTarget: true`.
 6. **Targeting & Phạm vi (`Updated 2026-11-26`):** Theo quyết định của Owner ngày `2026-11-26`, **toàn bộ 20 Special Abilities của MVP đều đặt `requiresTarget: false`** để người chơi luôn kích hoạt được kỹ năng ngay cả khi chưa có Enemy trên Lane hoặc trên sân (các kỹ năng bắn/thả cầu lửa vẫn xả đạn dọc Lane hoặc rơi phía trước ô đứng của Defender; engine vẫn giữ hỗ trợ cờ `requiresTarget: true` ở cấp hợp đồng dữ liệu). Không mặc định lan xuyên Lane ngoài phạm vi đã khai báo.
@@ -54,8 +54,8 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 ### 4.1. Blizzard — Snow Golem (`blizzard`, Updated `2026-11-23`)
 
 - **Mục tiêu thiết kế:** Khống chế đám đông bằng băng kèm sát thương băng nhẹ trên cùng Lane.
-- **Hiệu ứng xác nhận:** Gây ngay **`1× Attack Damage` hệ Ice** và áp dụng **Slow `-50%` tốc độ di chuyển trong `5` giây** lên toàn bộ Enemy đang có mặt trên **cùng Lane** tại thời điểm kích hoạt.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (từ chối `no-target` nếu không có Enemy trên Lane). Cùng nguồn làm mới thời gian (`FR1`); nhiều Slow chồng nhau chỉ lấy mức làm chậm mạnh nhất (`strongest wins`). Slow đã gắn tiếp tục tồn tại nếu mục tiêu đổi Lane hoặc Owner chết/Fusion.
+- **Hiệu ứng xác nhận:** Gây ngay **`1× Attack Damage` hệ Ice** và áp dụng **Slow `-60%` tốc độ di chuyển trong `5` giây** (đã cân bằng 2026-11-30, trước đó `-50%`) lên toàn bộ Enemy đang có mặt trên **cùng Lane** tại thời điểm kích hoạt.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (kích hoạt được kể cả khi Lane trống; Owner 2026-11-26). Cùng nguồn làm mới thời gian (`FR1`); nhiều Slow chồng nhau chỉ lấy mức làm chậm mạnh nhất (`strongest wins`). Slow đã gắn tiếp tục tồn tại nếu mục tiêu đổi Lane hoặc Owner chết/Fusion.
 
 ### 4.2. Earthquake — Iron Golem (`earthquake`, Updated `2026-11-26`)
 
@@ -93,7 +93,7 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 
 - **Mục tiêu thiết kế:** Đóng băng toàn bộ chiến trường trong thời gian giới hạn.
 - **Hiệu ứng xác nhận:** **Freeze trong `4` giây** toàn bộ Enemy đang có mặt trên **cả `5` Lane**.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (cần ít nhất `1` Enemy sống trên sân). Freeze chặn di chuyển, tấn công và kỹ năng; tôn trọng `freezeImmune` (bỏ qua) và `freezeResistancePct` (giảm thời lượng tỷ lệ thuận lúc gắn/làm mới). Cùng nguồn làm mới; khác nguồn độc lập; đồng tồn tại với `Slow` và `Stun`; tiếp tục duy trì sau khi Ice Golem chết/Fusion hoặc mục tiêu đổi Lane.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (kích hoạt được kể cả khi sân trống). Freeze chặn di chuyển, tấn công và kỹ năng; tôn trọng `freezeImmune` (bỏ qua) và `freezeResistancePct` (giảm thời lượng tỷ lệ thuận lúc gắn/làm mới). Cùng nguồn làm mới; khác nguồn độc lập; đồng tồn tại với `Slow` và `Stun`; tiếp tục duy trì sau khi Ice Golem chết/Fusion hoặc mục tiêu đổi Lane.
 
 ### 5.3. Glacial Fortress — Frost Guardian (`glacial_fortress`)
 
@@ -109,13 +109,13 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 
 - **Mục tiêu thiết kế:** Triệu hồi bầy `5` sói lửa nhảy vồ vào kẻ địch đi đầu của cả `5` Lane và gây thiêu đốt dữ dội.
 - **Hiệu ứng xác nhận:** Triệu hồi tối đa **`5` con sói lửa** (mỗi Lane `1` con nếu Lane đó đang có Enemy sống) nhảy thẳng tới cắn **kẻ địch đầu tiên (gần căn cứ nhất) trên mỗi Lane (`0..4`)**. Mỗi cú cắn gây **`250% Attack Damage` hệ Fire** (`armorPiercing: true`, snapshot lúc kích hoạt) và gắn **Thiêu Đốt Dữ Dội — Burn `50% Attack Damage/giây` trong `6` giây** (`1 tick/giây`, `damageType: 'fire'`).
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`all-enemies` — yêu cầu ít nhất `1` Enemy sống trên toàn sân; chỉ triệu hồi sói lửa tại các Lane có Enemy, không lãng phí trên Lane trống). Sói lửa đã triệu hồi hoàn thành cú vồ và Burn giữ nguyên hết `6` giây ngay cả khi Flame Fang chết hoặc Fusion.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`first-enemy-per-lane` — kích hoạt được kể cả khi sân trống; chỉ triệu hồi sói lửa tại các Lane có Enemy, không lãng phí trên Lane trống). Sói lửa đã triệu hồi hoàn thành cú vồ và Burn giữ nguyên hết `6` giây ngay cả khi Flame Fang chết hoặc Fusion.
 
 ### 5.5. Meteor Arrow Rain — Inferno Archer (`meteor_arrow_rain`)
 
 - **Mục tiêu thiết kế:** Trút mưa tên lửa xuống khu vực cố định 3×3 quanh tuyến đầu Enemy.
 - **Hiệu ứng xác nhận:** Bắn **`8` mũi tên lửa rơi** cách nhau **`0.2` giây** vào **vùng cố định `3×3` lấy tâm là Enemy gần căn cứ nhất tại thời điểm kích hoạt**. Mỗi phát chọn lại mục tiêu trong vùng khóa (hoặc rơi xuống ô tâm nếu không còn Enemy trong vùng nhưng vẫn còn Enemy trên sân), khóa ô rơi, gây **`100% Attack Damage`** (hệ Fire, snapshot lúc phát tên) và gắn **Burn `25% Attack Damage/giây` trong `5` giây** cho toàn bộ Enemy nằm trong ô rơi.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (yêu cầu ít nhất `1` Enemy trên sân). Các mũi tên đang rơi tiếp tục hoàn thành đường rơi sau khi Inferno Archer chết/Fusion; các phát chưa bắn bị hủy nếu Inferno Archer chết/Fusion hoặc không còn bất kỳ Enemy nào trên sân; Stun tạm dừng các phát chưa bắn (`FR3`). Burn tồn tại độc lập sau khi source chết/Fusion.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (kích hoạt được kể cả khi sân trống). Các mũi tên đang rơi tiếp tục hoàn thành đường rơi sau khi Inferno Archer chết/Fusion; các phát chưa bắn bị hủy nếu Inferno Archer chết/Fusion hoặc không còn bất kỳ Enemy nào trên sân; Stun tạm dừng các phát chưa bắn (`FR3`). Burn tồn tại độc lập sau khi source chết/Fusion.
 
 ### 5.6. Alpha Howl — Alpha Wolf (`alpha_howl`)
 
@@ -144,7 +144,7 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 
 - **Mục tiêu thiết kế:** Xạ thủ sát thương hạng nặng bắn chậm nhưng sát thương đơn mục tiêu cực lớn, chuyên kết liễu kẻ địch máu nhiều (như Husk) và yếu trước kẻ địch tốc độ cao (như Vindicator).
 - **Hiệu ứng xác nhận:** Bắn **`1` chốt thép hạng nặng xuyên giáp cực đại** (`projectile`, `armorPiercing: true`, `pierce: false`, tốc độ `1.4×`) trúng **mục tiêu đầu tiên** trên **cùng Lane**, gây **`450% Attack Damage` vật lý cộng thêm `+20% Max HP` của mục tiêu** và gây **Stun `1` giây** lên mục tiêu trúng đòn.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`same-lane-enemy-in-range`). Không xuyên qua mục tiêu đầu tiên (dễ bị kẻ địch nhanh/máu giấy đứng trước chặn đòn nếu không bảo vệ). Chốt thép đã bắn tiếp tục bay nếu Iron Ranger chết/Fusion.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`same-lane-enemy-in-range`; kích hoạt được kể cả khi không có Enemy). Không xuyên qua mục tiêu đầu tiên (dễ bị kẻ địch nhanh/máu giấy đứng trước chặn đòn nếu không bảo vệ). Chốt thép đã bắn tiếp tục bay nếu Iron Ranger chết/Fusion.
 
 ### 5.9. Guardian Charge — Ironfang Guardian (`guardian_charge`, Confirmed `2026-11-23`)
 
@@ -156,7 +156,7 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 
 - **Mục tiêu thiết kế:** Phun trào dung nham diện rộng dọc cùng Lane kết hợp lá chắn chịu đòn.
 - **Hiệu ứng xác nhận:** Gây ngay **`3.5× Attack Damage` hệ Fire** (`armorPiercing: true`) + gắn **Burn `30% Attack Damage/giây` trong `5` giây** (`1 tick/giây`) lên toàn bộ Enemy trên **cùng Lane**, đồng thời tự tạo **Shield bằng `30% Max HP`**.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`same-lane-enemies`). Burn giữ nguyên khi Owner chết/Fusion; Shield kết thúc khi bị đánh vỡ hoặc Owner chết/Fusion.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`same-lane-enemies`; kích hoạt được kể cả khi Lane trống). Burn giữ nguyên khi Owner chết/Fusion; Shield kết thúc khi bị đánh vỡ hoặc Owner chết/Fusion.
 
 ### 5.11. Glacier Barrage — Frostbite Ranger (`glacier_barrage`, Confirmed `2026-11-23`)
 
@@ -168,25 +168,33 @@ Tài liệu định nghĩa danh mục **12 Special Abilities đã xác nhận c�
 
 - **Mục tiêu thiết kế:** Đòn vồ băng tầm `3` ô phía trước, khuếch đại sát thương mạnh lên mục tiêu đang bị đóng băng hoặc làm chậm.
 - **Hiệu ứng xác nhận:** Quét sát thương băng trong phạm vi **`3` ô phía trước** (`col` đến `col + 3` trên **cùng Lane**, `front-3-cells`), gây **`250% Attack Damage`** hệ Ice — và **tăng thêm `+60%` sát thương (tổng `400% Attack Damage`)** lên bất kỳ Enemy nào đang chịu hiệu ứng băng giá (`slow` hoặc `freeze`), đồng thời gắn **Slow `-50%` trong `4` giây**.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`front-3-cells` — cần ít nhất `1` Enemy trong phạm vi `3` ô phía trước trên cùng Lane).
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`front-3-cells`; kích hoạt được kể cả khi không có Enemy).
 
 ### 5.13. Thermal Collapse — Steam Warden (`thermal_collapse`, Refactored `2026-11-23`)
 
 - **Mục tiêu thiết kế:** Vụ nổ áp suất hơi nước bao phủ khu vực `3×3` xung quanh chính Steam Warden, kích hoạt hiệu ứng **Sốc Nhiệt (Thermal Shock)** lên kẻ địch đang bị thiêu đốt hoặc đóng băng.
 - **Hiệu ứng xác nhận:** Kích nổ hơi nước trong vùng **`3×3` lấy tâm là chính Steam Warden** (`area-3x3-self`, `|row - ownerRow| <= 1` và `|col - ownerCol| <= 1`), gây **`250% Attack Damage` hệ Fire** (`armorPiercing: true`) — và **gây Sốc Nhiệt tăng thêm `+60%` sát thương (tổng `400% Attack Damage`)** lên bất kỳ Enemy nào trong vùng đang chịu **`Burn`** hoặc **`Freeze`**, đồng thời gắn **Slow `-50%` trong `5` giây**.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`area-3x3-self` — cần ít nhất `1` Enemy trong vùng `3×3` quanh Steam Warden).
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`area-3x3-self`; kích hoạt được kể cả khi không có Enemy).
 
 ### 5.14. Predator Mark — Bonefang Hunter (`predator_mark`, Refactored `2026-11-23`)
 
 - **Mục tiêu thiết kế:** Đánh dấu con mồi quan trọng nhất trên Lane làm mục tiêu suy yếu (nhận thêm sát thương từ mọi nguồn), kết hợp cú cào xương xuyên giáp dồn sát thương.
 - **Hiệu ứng xác nhận:** Chọn **mục tiêu ưu tiên trên cùng Lane** (Enemy máu cao nhất, hòa chọn gần căn cứ nhất) để gắn **Dấu Ấn Săn Mồi (`vulnerable` / `mark`) khiến mục tiêu nhận thêm `+40%` sát thương từ mọi nguồn trong `6` giây**, đồng thời Bonefang Hunter tự buff **`+50%` Attack Speed trong `6` giây** và tung ngay **`1` đòn cào xương xuyên giáp** gây **`250% Attack Damage`** vật lý lên mục tiêu bị đánh dấu (nếu mục tiêu ở trong tầm đánh của Bonefang Hunter, hoặc gây trực tiếp khi nhảy cào xuyên giáp trong tầm Lane).
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`same-lane-enemies`). Hiệu ứng `vulnerable` (`+40%` sát thương nhận vào) áp dụng sau Armor/Resistance trong Damage Pipeline (cùng nguồn làm mới thời lượng; nhiều dấu ấn lấy mức mạnh nhất `strongest wins`). Dấu Ấn trên Enemy giữ nguyên hết `6` giây ngay cả khi Bonefang Hunter chết/Fusion.
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`highest-hp-same-lane`; kích hoạt được kể cả khi không có Enemy). Hiệu ứng `vulnerable` (`+40%` sát thương nhận vào) áp dụng sau Armor/Resistance trong Damage Pipeline (cùng nguồn làm mới thời lượng; nhiều dấu ấn lấy mức mạnh nhất `strongest wins`). Dấu Ấn trên Enemy giữ nguyên hết `6` giây ngay cả khi Bonefang Hunter chết/Fusion.
 
 ### 5.15. Solar Cataclysm — Infernal Archon (`solar_cataclysm`, Confirmed `2026-11-23`)
 
 - **Mục tiêu thiết kế:** Đòn đại họa lửa bao trùm toàn bộ chiến trường `5` Lane, đối xứng với `Absolute Zero`.
 - **Hiệu ứng xác nhận:** Gây ngay **`2.5× Attack Damage` hệ Fire** (`armorPiercing: true`) và gắn **Burn `30% Attack Damage/giây` trong `5` giây** (`1 tick/giây`) lên toàn bộ Enemy đang có mặt trên **cả `5` Lane (`all-enemies`)**.
-- **Điều kiện & Quy tắc:** `requiresTarget: true` (`all-enemies` — cần ít nhất `1` Enemy sống trên sân).
+- **Điều kiện & Quy tắc:** `requiresTarget: false` (`all-enemies`; kích hoạt được kể cả khi sân trống).
+
+### 5.16. Emerald Harvest — Villager (`emerald_harvest`, PGD-03, đã cân bằng 2026-11-30)
+
+- **Hiệu ứng:** Tung ngay **`200 Emerald`** dưới dạng **`4` Collectible Item** (`resource-burst`, `spawnAsItems: true`) quanh ô Villager. `1` Power Crystal, `0s` cooldown, `requiresTarget: false`. (Ban đầu PGD-03 ghi `150 Emerald`.)
+
+### 5.17. Grand Caravan — Master Trader (`grand_caravan`, PGD-03)
+
+- **Hiệu ứng:** Tung ngay **`250 Emerald`** dưới dạng **`10` Collectible Item** quanh ô Master Trader. `1` Power Crystal, `0s` cooldown, `requiresTarget: false`.
 
 ## 6. Quy trình kích hoạt Ability (`Confirmed`)
 
@@ -211,8 +219,8 @@ Khớp trực tiếp với `AbilityValidationReason` trong [ability-state.ts](..
 | `owner-disabled` | Defender đang chịu `stun` hoặc `freeze` (khi `!allowWhileDisabled`) | `REJECTED`, không tốn Crystal |
 | `on-cooldown` | Cooldown còn lại `> 0` | `REJECTED`, không tốn Crystal |
 | `insufficient-crystals` | `crystals < powerCrystalCost` | `REJECTED`, không tốn Crystal |
-| `invalid-target-cell` | `targetCell` truyền vào nằm ngoài Grid `5 × 9` | `REJECTED`, không tốn Crystal |
-| `no-target` | Ability có `requiresTarget: true` nhưng không có Enemy hợp lệ | `REJECTED`, không tốn Crystal |
+| `invalid-target-cell` | `targetCell` truyền vào nằm ngoài Grid `5 × 10` | `REJECTED`, không tốn Crystal |
+| `no-target` | Ability có `requiresTarget: true` nhưng không có Enemy hợp lệ (hiện không Ability nào dùng `requiresTarget: true`) | `REJECTED`, không tốn Crystal |
 
 ## 8. Quy tắc Status Effect & Thứ tự Xử lý Sát thương (`Confirmed`)
 
@@ -237,8 +245,8 @@ Khớp với [ability-session.ts](../../packages/game/src/abilities/ability-sess
 | --- | --- | --- |
 | `id` | string | Ability ID duy nhất (`/^[a-z][a-z0-9_]*$/`) |
 | `ownerDefenderId` | string | ID Defender sở hữu hợp lệ trong `CombatSession` |
-| `powerCrystalCost` | integer | Số nguyên `>= 0` (`1` cho toàn bộ 12 Abilities MVP) |
-| `cooldownSeconds` | number | Số hữu hạn `>= 0` (`0` cho toàn bộ 12 Abilities MVP) |
+| `powerCrystalCost` | integer | Số nguyên `>= 0` (`1` cho toàn bộ 22 Abilities MVP) |
+| `cooldownSeconds` | number | Số hữu hạn `>= 0` (`0` cho toàn bộ 22 Abilities MVP) |
 | `requiresTarget` | boolean | `true` nếu cần mục tiêu hợp lệ tại thời điểm kích hoạt |
 | `targetScope` | AbilityTargetScope | `'self' \| 'same-lane-enemies' \| 'same-lane-enemy-in-range' \| 'all-enemies' \| 'melee-enemy' \| 'area-3x3-closest-enemy' \| 'ally-3x3'` |
 | `allowWhileDisabled` | boolean? | Tùy chọn cho phép kích hoạt khi đang `stun`/`freeze` (mặc định `false`) |
@@ -309,7 +317,7 @@ Ví dụ JSON chuẩn hóa cho `glacial_fortress` theo đúng thông số G09 đ
 
 | Chủ đề | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Power Crystal Cost chính xác của 12 Abilities | **Confirmed (`2026-11-21`)** | `1` Power Crystal / kích hoạt hợp lệ |
+| Power Crystal Cost chính xác của 22 Abilities | **Confirmed (`2026-11-21`)** | `1` Power Crystal / kích hoạt hợp lệ |
 | Cooldown theo Ability | **Confirmed (`2026-11-21`)** | `0` giây (không cooldown; hỗ trợ cấu hình `>= 0` ở engine) |
 | UX chọn mục tiêu & kích hoạt Ability | **Confirmed (`2026-11-21`)** | Kéo-thả `1` Power Crystal lên Defender khi `PLAYING` |
 | Hình dạng Area và phạm vi xuyên Lane | **Confirmed (`2026-11-21`)** | Quy định rõ theo từng Ability ở §3–§5 |

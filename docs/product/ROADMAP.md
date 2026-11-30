@@ -4,6 +4,8 @@
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
+
 ## 1. Mục tiêu
 
 Lập các nhóm công việc để đi từ tài liệu thiết kế đến MVP Desktop Web chơi được. **Workstream categories remain Proposed; the technical dependency sequence in §3A is Owner-approved.** This is not a sprint schedule, deadline or release commitment.
@@ -11,13 +13,13 @@ Lập các nhóm công việc để đi từ tài liệu thiết kế đến MVP
 ## 2. Phạm vi MVP đã xác nhận
 
 - 2D Pixel Art, side-view, single-player Desktop Web.
-- Một Grassland Level, Battlefield 5 Rows × 9 Columns, 5 Waves.
+- Một Grassland Level, Battlefield 5 Rows × 10 Columns, 5 Waves.
 - 5 Base Defenders, 4 Enemies, 15 Fusion Recipes, 15 Fusion Defenders, 20 required Special Abilities (mở rộng chính thức từ 7 lên toàn bộ 15 công thức Tier-2 ngày `2026-11-23`).
-- Energy dùng Summon; Power Crystal dùng Special Abilities.
+- Emerald (đổi tên từ Energy, PGD-03) dùng Summon; Power Crystal dùng Special Abilities. Villager và Master Trader là Economy Defenders bổ sung (PGD-03).
 - Fusion miễn phí, không giới hạn Lane/khoảng cách; Tier-1 + Tier-1 → Tier-2; Output tại Target Cell.
 - Pause, Victory và Defeat theo Gameplay Mechanics.
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed:** Main Menu, Level Selection, Settings, Achievements và Defender Collection; basic in-game instructions, không cần interactive tutorial.
 
@@ -39,7 +41,7 @@ Lập các nhóm công việc để đi từ tài liệu thiết kế đến MVP
 | Data Foundation | Definitions, IDs và validation | Schemas, balance values TBD |
 | Game Runtime | Grid, Entities, simulation, lifecycle | Tick/order/bridge TBD |
 | Core Gameplay | Summon, Resources, Combat, Fusion | Gameplay rules Confirmed; thông số còn TBD |
-| Level & Abilities | Grassland, 5 Waves, 12 required Abilities | Wave/Ability config cần duyệt |
+| Level & Abilities | Grassland, 5 Waves, 20 combat Abilities + 2 economy Abilities (PGD-03) | Wave/Ability config cần duyệt |
 | UI & Assets | HUD, controls, sprites, audio | Asset specifications TBD |
 | QA & Local acceptance | Manual playthrough + core automated tests, measured performance, Local-only internal testing | Test details TBD; không có online deployment requirement |
 | Persistence & progression | Save/Resume, persistent Victory-based unlocks, Achievements/Collection | Storage/schema/tracking TBD; unlock mapping Confirmed |
@@ -66,7 +68,7 @@ Các workstreams có thể thực hiện song song hoặc chia nhỏ theo depend
 | **T-12 — IMPLEMENTED / LOCAL 19/20 PASS (REMOTE CI PENDING)** | **UI, assets and playable integration** | Implemented across `@mfd/game` & `@mfd/web` (`D-86`–`D-95 = A`, 47 PNG assets in `apps/web/public/assets/`, 15 Fusion Recipes, 20 Special Abilities v2.2, Summon Cooldowns, Drag-and-Drop HUD, `100dvh` responsive viewport, Save/Resume UI); [acceptance report](../reports/T-12-FINAL-ACCEPTANCE.md) |
 | **T-13 — AUTOMATED QA PASS (OWNER BALANCING & MANUAL PLAYTHROUGH PENDING)** | **MVP QA and local acceptance** | Automated QA suite (`mvp-qa-acceptance.test.ts` + expanded `production-home.spec.cjs` at `1280×720` & `1366×768`) verified locally; [QA readiness report](../reports/T-13-MVP-QA-LOCAL-ACCEPTANCE.md); ready for Owner's 2 adjustments, game balancing & manual 5-wave playthrough |
 | **T-14 — IMPLEMENTED & VERIFIED LOCALLY** | **Emerald Economy, Villager, Master Trader & Village Supply Chest** | Owner-confirmed [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) implemented across `@mfd/game-data`, `@mfd/game` & `@mfd/web` (`22` Defenders, `16` Recipes, `22` Abilities, `54` PNG assets, click + hover Emerald collection, interactive Supply Chest); verified locally via Vitest (`29` game-data + `199` game tests), `pnpm typecheck`, `pnpm build` & Playwright; [implementation plan](../development/T-14-EMERALD-VILLAGER-ECONOMY-PLAN.md) |
-| **T-15 — PLANNED (PGD-04 CONFIRMED)** | **Dev Stage Studio (`/editor`) & Multi-Level Campaign** | Owner-confirmed [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) specification & [implementation plan](../development/T-15-LEVEL-EDITOR-AND-MULTI-LEVEL-PLAN.md): multi-level `campaign-levels.json`, dedicated `/editor` with 5-Lane Wave Timeline, `startingDefenders`, `allowedBaseDefenderIds`, Jump-to-Wave test play, and dynamic `LevelSelectScreen` |
+| **T-15 — IMPLEMENTED IN CODE (ACCEPTANCE REPORT PENDING)** | **Dev Stage Studio (`/editor`) & Multi-Level Campaign** | Owner-confirmed [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) specification & [implementation plan](../development/T-15-LEVEL-EDITOR-AND-MULTI-LEVEL-PLAN.md): multi-level `campaign-levels.json`, dedicated `/editor` with 5-Lane Wave Timeline, `startingDefenders`, `allowedBaseDefenderIds`, Jump-to-Wave test play, and dynamic `LevelSelectScreen` |
 
 Dependencies are minimum planning gates, not a claim that all implementation decisions are closed. T-06/T-07/T-08 may be partially parallel after T-05 contracts stabilize. T-12 may progress incrementally. The Owner must approve each task's actual scope before coding.
 
@@ -91,7 +93,7 @@ Preserve Confirmed MVP gameplay and the [Documentation Policy](../DOCUMENTATION_
 
 - Thứ tự phụ thuộc kỹ thuật T-05–T-13: **Owner-approved 2026-11-21 (§3A)**; milestones, timeline và release date: **TBD**.
 - Phụ thuộc kỹ thuật đã được duyệt (§3A); ưu tiên sprint và phân công: **TBD**.
-- Gameplay balance, Wave Composition, Ability Costs và Cooldowns: **TBD**.
+- Gameplay balance, Wave Composition, Ability Costs và Cooldowns: **đã cân bằng, đồng bộ với `packages/game-data` ngày 2026-11-30** (xem `GAME_BALANCING.md`); tinh chỉnh tiếp theo do Owner quyết định.
 - Tiêu chí release, CI/CD, hosting và performance benchmark: **TBD**.
 - Các ý tưởng ngoài MVP không tự đưa vào Roadmap.
 

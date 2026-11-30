@@ -8,18 +8,18 @@
 
 **Minecraft Fusion Defense** là dự án game Tower Defense 2D Pixel Art side-view, single-player dành cho Desktop Web, lấy cảm hứng từ Minecraft và Plants vs. Zombies. Người chơi triệu hồi Defenders, thu thập tài nguyên, kết hợp Defenders bằng Fusion và chống lại các đợt Enemy.
 
-**Project status:** current project decisions are documented under `docs/`; the Production Game Dataset remains blocked by unapproved content.
+**Project status:** current project decisions are documented under `docs/`; gameplay balance values (Defender/Enemy/Ability/Wave/economy) are taken from the balanced game data in `packages/game-data` (Owner confirmed 2026-11-30) and documented in `docs/game-design/GAME_BALANCING.md`.
 
 ## 2. MVP Overview
 
-- Một Grassland Level, Grid 5 Rows × 9 Columns, 5 Waves.
-- 5 Base Defenders, 7 Fusion Defenders, 4 Enemy Types.
-- 7 Fusion Recipes, 12 required Special Abilities (11 existing draft IDs; Steel Guardian `iron_bastion`).
-- Energy dùng Summon; Power Crystal dùng Abilities.
-- Initial content bảy Tier-1 + Tier-1 → Tier-2 Recipes; engine không có Tier ceiling. Fusion miễn phí, mọi Lane/distance, Output tại Target Cell; full own HP/no inherited statuses/attack-ready.
+- Một Grassland Level, Grid 5 Rows × 10 Columns, 5 Waves.
+- 5 Base Defenders chiến đấu, 15 Tier-2 Fusion Defenders, 4 Enemy Types. Theo [PGD-03](docs/decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) có thêm Villager (Base, kinh tế) và Master Trader (Fusion Tier-2, kinh tế): dữ liệu runtime hiện có 6 Base / 16 Fusion Defenders.
+- 15 Fusion Recipes chiến đấu (+ `fusion_master_trader` = 16), 20 Special Abilities chiến đấu (`ABILITY_CATALOG.md` Confirmed v2.2) + `emerald_harvest`, `grand_caravan` = 22.
+- Emerald (đổi tên từ Energy theo PGD-03) dùng Summon; Power Crystal dùng Abilities. Hệ thống nhiều màn Campaign và `/editor` theo [PGD-04](docs/decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md).
+- Nội dung hiện tại: Tier-1 + Tier-1 → Tier-2 Recipes (15 pairwise của 5 Base Defenders + `villager + villager`); engine không có Tier ceiling. Fusion miễn phí, mọi Lane/distance, Output tại Target Cell; full own HP/no inherited statuses/attack-ready.
 - Pause, Victory và Defeat theo gameplay rules đã xác nhận.
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed:** Main Menu, Level Selection, Settings, Achievements và Defender Collection; basic in-game instructions, không cần interactive tutorial.
 
@@ -41,7 +41,17 @@ Không có backend trong phạm vi MVP hiện tại. Chi tiết cấu trúc pack
 
 ## 4. Getting Started
 
-**TBD — chưa xác minh codebase thực tế, phiên bản Node/pnpm và scripts.** AI Coding Agent cần kiểm tra `package.json`, workspace config và README hiện có trước khi điền lệnh install/dev/build/test. Không tự tuyên bố rằng các lệnh đã chạy thành công.
+Yêu cầu: pnpm `10.20.0` (được pin trong `package.json`), Node.js 24 (phiên bản CI).
+
+```powershell
+pnpm install
+pnpm dev          # Next.js app (http://localhost:3000; /playtest, /editor)
+pnpm typecheck
+pnpm build
+pnpm start        # sau khi build
+```
+
+Kiểm thử: `pnpm --filter @mfd/game test`, `pnpm --filter @mfd/game-data test`, `pnpm --filter @mfd/web test:e2e`, `pnpm --filter @mfd/web test:production`. Script `lint` ở root tồn tại nhưng chưa có cấu hình lint trong các package. Ngày 2026-11-30: `pnpm typecheck`, `@mfd/game` (206/206) và `@mfd/game-data` (30/30) đã được chạy và pass; e2e/production chưa chạy lại.
 
 ## 5. Tài liệu dự án
 
@@ -56,7 +66,7 @@ The repository `docs/` directory is authoritative. A historical `Synced` label d
 
 ## 6. Trạng thái và quyết định chưa chốt
 
-Gameplay balance, Ability/Wave configs, schema, project structure, asset specifications, deployment và testing policies vẫn có phần TBD/Proposed. AI Agent phải hỏi chủ dự án trước khi chốt các lựa chọn này.
+Schema, project structure, asset specifications, deployment và testing policies vẫn có phần TBD/Proposed. AI Agent phải hỏi chủ dự án trước khi chốt các lựa chọn này.
 
 ## 7. Open Decisions
 

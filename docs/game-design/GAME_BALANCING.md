@@ -40,7 +40,7 @@ Tài liệu này không thay thế các quy tắc gameplay đã xác nhận tron
 | Fusion Cost | 0 Energy, 0 Power Crystal | Confirmed |
 | Fusion Range / Lane | Không giới hạn khoảng cách hoặc Lane | Confirmed |
 | Fusion Output | Target Cell; Source trống; tiêu thụ hai input; 100% own Max HP, no inherited statuses, attack ngay khi valid target | Confirmed |
-| Fusion Tier | Engine không có fixed Tier ceiling; chỉ bảy approved Tier-1 + Tier-1 → Tier-2 Recipes cho initial content | Confirmed |
+| Fusion Tier | Engine không có fixed Tier ceiling; chỉ các Tier-1 + Tier-1 → Tier-2 Recipes đã duyệt (15 pairwise + `fusion_master_trader`) cho content hiện tại | Confirmed |
 | Pause | Đóng băng gameplay simulation và timers | Confirmed |
 
 Các cơ chế Confirmed là ràng buộc thiết kế, **không phải các giá trị để tối ưu bằng Balance**.
@@ -63,27 +63,49 @@ Không ghi giá trị giả vào Decision Log.
 
 ## 4. Base Defender Balancing
 
-### 4.1. Thông số cần xác nhận
+### 4.1. Thông số Base Defender (đã cân bằng)
 
-| Defender | HP | Damage | Attack Speed | Attack Range | Energy Cost | Summon Cooldown |
-| --- | --- | --- | --- | --- | --- | --- |
-| Snow Golem | TBD | TBD | TBD | TBD | TBD | TBD |
-| Iron Golem | TBD | TBD | TBD | TBD | TBD | TBD |
-| Skeleton | TBD | TBD | TBD | TBD | TBD | TBD |
-| Wolf | TBD | TBD | TBD | TBD | TBD | TBD |
-| Blaze | TBD | TBD | TBD | TBD | TBD | TBD |
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30). Các giá trị TBD/Prototype trước đây được thay thế. Villager (kinh tế) thuộc cùng bảng này; Master Trader nằm ở §5.2.
+
+| Defender | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Summon Cost (Emerald) | Summon Cooldown (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Villager | 100 | 0 | 1 | 0 | 0 | 50 | 5 |
+| Iron Golem | 450 | 20 | 0.6 | 1.1 | 5 | 50 | 10 |
+| Snow Golem | 250 | 20 | 0.8 | 3 | 0 | 75 | 5 |
+| Skeleton | 100 | 25 | 1 | 9 | 0 | 100 | 5 |
+| Wolf | 200 | 35 | 1.5 | 1.5 | 0 | 150 | 5 |
+| Blaze | 180 | 50 | 0.8 | 9 | 0 | 200 | 8 |
 
 **Đơn vị cần thống nhất trước khi chốt:** HP và Damage theo đơn vị Game; Attack Speed theo **attacks/second (đòn đánh mỗi giây) — Confirmed**; Attack Range theo **Cells (số ô) — Confirmed**; Summon Cooldown theo seconds/milliseconds.
 
-### 4.2. Targeting và Attack Behavior
+### 4.2. Targeting và Attack Behavior (đã cân bằng)
 
-| Defender | Targeting Strategy | Attack Type | Projectile / Hit Rules | Trạng thái |
-| --- | --- | --- | --- | --- |
-| Snow Golem | TBD | TBD | TBD | TBD |
-| Iron Golem | TBD | TBD | TBD | TBD |
-| Skeleton | TBD | TBD | TBD | TBD |
-| Wolf | TBD | TBD | TBD | TBD |
-| Blaze | TBD | TBD | TBD | TBD |
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30).
+
+| Defender | Targeting Strategy | Special Ability | Trạng thái |
+| --- | --- | --- | --- |
+| Villager | `CLOSEST_TO_DEFENDER` | `emerald_harvest` | Confirmed (2026-11-30) |
+| Iron Golem | `CLOSEST_TO_DEFENDER` | `earthquake` | Confirmed (2026-11-30) |
+| Snow Golem | `CLOSEST_TO_DEFENDER` | `blizzard` | Confirmed (2026-11-30) |
+| Skeleton | `CLOSEST_TO_DEFENDER` | `arrow_storm` | Confirmed (2026-11-30) |
+| Wolf | `CLOSEST_TO_DEFENDER` | `pack_frenzy` | Confirmed (2026-11-30) |
+| Blaze | `CLOSEST_TO_DEFENDER` | `inferno` | Confirmed (2026-11-30) |
+| Steel Guardian | `CLOSEST_TO_DEFENDER` | `iron_bastion` | Confirmed (2026-11-30) |
+| Frost Guardian | `CLOSEST_TO_DEFENDER` | `glacial_fortress` | Confirmed (2026-11-30) |
+| Ice Golem | `CLOSEST_TO_DEFENDER` | `absolute_zero` | Confirmed (2026-11-30) |
+| Skeleton Sniper | `CLOSEST_TO_BASE` | `piercing_barrage` | Confirmed (2026-11-30) |
+| Iron Ranger | `CLOSEST_TO_DEFENDER` | `siege_volley` | Confirmed (2026-11-30) |
+| Frostbite Ranger | `CLOSEST_TO_DEFENDER` | `glacier_barrage` | Confirmed (2026-11-30) |
+| Ironfang Guardian | `CLOSEST_TO_DEFENDER` | `guardian_charge` | Confirmed (2026-11-30) |
+| Magma Colossus | `CLOSEST_TO_DEFENDER` | `eruption` | Confirmed (2026-11-30) |
+| Steam Warden | `CLOSEST_TO_DEFENDER` | `thermal_collapse` | Confirmed (2026-11-30) |
+| Frostfang | `CLOSEST_TO_DEFENDER` | `winter_pounce` | Confirmed (2026-11-30) |
+| Bonefang Hunter | `CLOSEST_TO_DEFENDER` | `predator_mark` | Confirmed (2026-11-30) |
+| Infernal Archon | `CLOSEST_TO_BASE` | `solar_cataclysm` | Confirmed (2026-11-30) |
+| Inferno Archer | `CLOSEST_TO_BASE` | `meteor_arrow_rain` | Confirmed (2026-11-30) |
+| Flame Fang | `CLOSEST_TO_DEFENDER` | `wildfire_rush` | Confirmed (2026-11-30) |
+| Alpha Wolf | `CLOSEST_TO_DEFENDER` | `alpha_howl` | Confirmed (2026-11-30) |
+| Master Trader | `CLOSEST_TO_DEFENDER` | `grand_caravan` | Confirmed (2026-11-30) |
 
 **Lưu ý:** Các Targeting Strategy và số liệu trong tài liệu Prototype trước đây không tự động trở thành giá trị chính thức.
 
@@ -91,35 +113,55 @@ Không ghi giá trị giả vào Decision Log.
 
 ### 5.1. Các công thức đã xác nhận
 
-| Inputs | Fusion Output | Fusion Cost |
-| --- | --- | --- |
-| Skeleton + Skeleton | Skeleton Sniper | 0 |
-| Iron Golem + Iron Golem | Steel Guardian | 0 |
-| Snow Golem + Snow Golem | Ice Golem | 0 |
-| Iron Golem + Snow Golem | Frost Guardian | 0 |
-| Blaze + Wolf | Flame Fang | 0 |
-| Blaze + Skeleton | Inferno Archer | 0 |
-| Wolf + Wolf | Alpha Wolf | 0 |
+| Recipe | Inputs | Fusion Output | Fusion Cost |
+| --- | --- | --- | --- |
+| `fusion_skeleton_sniper` | Skeleton + Skeleton | Skeleton Sniper | 0 |
+| `fusion_steel_guardian` | Iron Golem + Iron Golem | Steel Guardian | 0 |
+| `fusion_iron_ranger` | Iron Golem + Skeleton | Iron Ranger | 0 |
+| `fusion_ice_golem` | Snow Golem + Snow Golem | Ice Golem | 0 |
+| `fusion_frost_guardian` | Iron Golem + Snow Golem | Frost Guardian | 0 |
+| `fusion_frostbite_ranger` | Snow Golem + Skeleton | Frostbite Ranger | 0 |
+| `fusion_alpha_wolf` | Wolf + Wolf | Alpha Wolf | 0 |
+| `fusion_ironfang_guardian` | Iron Golem + Wolf | Ironfang Guardian | 0 |
+| `fusion_bonefang_hunter` | Skeleton + Wolf | Bonefang Hunter | 0 |
+| `fusion_frostfang` | Snow Golem + Wolf | Frostfang | 0 |
+| `fusion_infernal_archon` | Blaze + Blaze | Infernal Archon | 0 |
+| `fusion_magma_colossus` | Iron Golem + Blaze | Magma Colossus | 0 |
+| `fusion_steam_warden` | Snow Golem + Blaze | Steam Warden | 0 |
+| `fusion_inferno_archer` | Blaze + Skeleton | Inferno Archer | 0 |
+| `fusion_flame_fang` | Blaze + Wolf | Flame Fang | 0 |
+| `fusion_master_trader` | Villager + Villager | Master Trader | 0 |
 
 Thứ tự Inputs không ảnh hưởng Recipe. Fusion được phép giữa hai Defender ở bất kỳ Cell/Lane hợp lệ nào.
 
-### 5.2. Chỉ số Fusion
+### 5.2. Chỉ số Fusion (đã cân bằng)
 
-| Fusion Defender | HP | Damage | Attack Speed | Attack Range | Targeting | Attack Rules |
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30). `master_trader` (HP 300, không chiến đấu) xem §7.1.
+
+| Fusion Defender | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Targeting |
 | --- | --- | --- | --- | --- | --- | --- |
-| Skeleton Sniper | TBD | TBD | TBD | TBD | TBD | TBD |
-| Steel Guardian | TBD | TBD | TBD | TBD | TBD | TBD |
-| Ice Golem | TBD | TBD | TBD | TBD | TBD | TBD |
-| Frost Guardian | TBD | TBD | TBD | TBD | TBD | TBD |
-| Flame Fang | TBD | TBD | TBD | TBD | TBD | TBD |
-| Inferno Archer | TBD | TBD | TBD | TBD | TBD | TBD |
-| Alpha Wolf | TBD | TBD | TBD | TBD | TBD | TBD |
+| Steel Guardian | 900 | 45 | 0.8 | 1.2 | 10 | `CLOSEST_TO_DEFENDER` |
+| Frost Guardian | 750 | 38 | 0.75 | 2 | 6 | `CLOSEST_TO_DEFENDER` |
+| Ice Golem | 420 | 35 | 1.1 | 7 | 2 | `CLOSEST_TO_DEFENDER` |
+| Skeleton Sniper | 260 | 50 | 0.9 | 9 | 0 | `CLOSEST_TO_BASE` |
+| Iron Ranger | 480 | 95 | 0.45 | 8 | 12 | `CLOSEST_TO_DEFENDER` |
+| Frostbite Ranger | 280 | 42 | 1 | 8 | 2 | `CLOSEST_TO_DEFENDER` |
+| Ironfang Guardian | 720 | 48 | 1.2 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` |
+| Magma Colossus | 820 | 58 | 0.75 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` |
+| Steam Warden | 560 | 40 | 0.9 | 3.5 | 4 | `CLOSEST_TO_DEFENDER` |
+| Frostfang | 380 | 46 | 1.6 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
+| Bonefang Hunter | 340 | 52 | 1.8 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
+| Infernal Archon | 320 | 62 | 0.95 | 7 | 0 | `CLOSEST_TO_BASE` |
+| Inferno Archer | 300 | 50 | 1.25 | 8 | 0 | `CLOSEST_TO_BASE` |
+| Flame Fang | 400 | 45 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
+| Alpha Wolf | 450 | 55 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
+| Master Trader | 300 | 0 | 1 | 0 | 0 | `CLOSEST_TO_DEFENDER` |
 
 **Confirmed:** Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effects tích cực hoặc tiêu cực từ input, có thể tấn công ngay khi có target hợp lệ. Không cộng chỉ số hai input.
 
-**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu chỉ phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2; Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
+**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2 (mở rộng lên 15 Recipe ngày 23/11/2026, cộng `fusion_master_trader` theo PGD-03); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
 
-HP amount, Damage, Attack Speed/Range, Targeting và Attack Rules cụ thể vẫn TBD; không dùng Prototype làm thông số chính thức.
+HP, Damage, Attack Speed/Range và Targeting lấy theo bảng đã cân bằng ở trên; Attack Rules chi tiết xem `ABILITY_CATALOG.md`.
 
 ### 5.3. Cân bằng giá trị Fusion
 
@@ -127,18 +169,20 @@ Fusion không tiêu Energy/Power Crystal nhưng tiêu thụ **hai Defender đang
 
 Cần đánh giá qua Playtest: sức mạnh Output so với hai Inputs; khả năng mất phòng thủ ở Source Cell; thời điểm Fusion; vai trò chiến thuật của từng Recipe. **Không đặt trước tỷ lệ sức mạnh, hệ số nâng cấp hoặc công thức cộng chỉ số.**
 
-## 6. Enemy Balancing
+## 6. Enemy Balancing (đã cân bằng)
 
-| Enemy | HP | Damage | Attack Speed | Attack Range | Move Speed | Energy Reward (direct) | Crystal Reward (Item) | Behavior |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Zombie | TBD | TBD | TBD | TBD | TBD | 50 | 0 | TBD |
-| Husk | TBD | TBD | TBD | TBD | TBD | 100 | 0 | TBD |
-| Vindicator | TBD | TBD | TBD | TBD | TBD | 150 | 1 | TBD |
-| Pillager | TBD | TBD | TBD | TBD | TBD | 200 | 1 | TBD |
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30). Theo PGD-03, `energyReward = 0` (không thưởng Emerald khi Enemy chết); các giá trị Energy 50/100/150/200 trước đây không còn hiệu lực.
+
+| Enemy | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Move Speed (ô/s) | Armor | Emerald khi chết | Crystal reward | Crystal drop chance | Behavior |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Zombie | 200 | 20 | 1 | 0 | 0.35 | 0 | 0 | 1 | 0% | `STOP_AND_ATTACK` |
+| Husk | 300 | 25 | 0.7 | 0 | 0.25 | 5 | 0 | 1 | 10% | `STOP_AND_ATTACK` |
+| Vindicator | 220 | 40 | 1.2 | 0 | 0.65 | 0 | 0 | 1 | 35% | `STOP_AND_ATTACK` |
+| Pillager | 200 | 15 | 0.9 | 3 | 0.35 | 0 | 0 | 1 | 40% | `STOP_AND_ATTACK` |
 
 **Confirmed — 03/11/2026:** Energy reward cộng trực tiếp; mỗi Crystal reward tạo Item tại vị trí Enemy chết kể cả khi storage đầy. Item lifetime 10 giây Game Time, không collect trong Pause. Reward fields là integer không âm cấu hình riêng trong Enemy Definition.
 
-Combat numbers và behavior còn TBD. Move Speed dùng Cells/second; Attack Speed dùng attacks/second, Range dùng Cells.
+Move Speed dùng Cells/second; Attack Speed dùng attacks/second, Range dùng Cells.
 
 ## 7. Energy Economy
 
@@ -159,6 +203,22 @@ Passive Energy cộng trực tiếp, không spawn Item. Pause dừng timer và c
 
 > **Cập nhật kinh tế mới (`Confirmed — 2026-11-27`, triển khai ở T-14):** Chủ dự án đã phê duyệt chuyển đổi kinh tế triệu hồi sang **Emerald (`EM`)**: khởi đầu `100 EM`, tắt `+50/3s` và thưởng khi quái chết (`energyReward = 0`, giữ `crystalDropChance`), thay bằng **Villager (`50 EM / 5s CD`, `25 EM / 8s`, lứa đầu `4s`)**, **Master Trader (`2 × 25 EM / 8s`)** và **Village Supply Chest (`+25 EM / 10s`, bấm mở tại căn cứ)**. Chi tiết xem tại [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) và [T-14 Plan](../development/T-14-EMERALD-VILLAGER-ECONOMY-PLAN.md).
 
+### 7.1. Kinh tế Emerald hiện tại (đã cân bằng — thay thế bảng Energy trên)
+
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30).
+
+| Thông số | Giá trị |
+| --- | --- |
+| Emerald khởi đầu (`initialEmeralds`) | 100 |
+| Passive Energy (+50/3s) | Tắt (`enablePassiveEnergy: false`) |
+| Emerald khi Enemy chết | 0 (mọi Enemy) |
+| Village Supply Chest | +50 Emerald mỗi 10s (bấm để nhận, tối đa 1 lượt chờ) |
+| Villager | 50 EM, CD 5s, 100 HP; lứa đầu sau 4s, rồi 1×50 = 50 EM / 8s |
+| Master Trader (Villager + Villager) | 300 HP; lứa đầu sau 4s, rồi 2×25 = 50 EM / 8s |
+| Emerald Harvest (Villager) / Grand Caravan (Master Trader) | +200 EM (4 item) / +250 EM (10 item), 1 Power Crystal |
+| Fusion Glove cooldown | 10s |
+| Random Energy/Crystal Item trên sân (Campaign) | Tắt |
+
 ## 8. Power Crystal Economy
 
 | Thông số | Giá trị | Trạng thái |
@@ -175,42 +235,56 @@ Passive Energy cộng trực tiếp, không spawn Item. Pause dừng timer và c
 
 **Confirmed:** random Power Crystal spawn độc lập: attempt đầu sau ngẫu nhiên 30–60 giây Game Time; mỗi attempt kế tiếp cách ngẫu nhiên 30–60 giây. Mỗi attempt thành công tạo một Item trị giá 1 Crystal tại cell ngẫu nhiên không có Defender; không có cell hợp lệ thì bỏ qua attempt. Không có cap riêng cho số Item cùng tồn tại; nhiều Item được phép trùng cell. Summon lên cell có Item được phép: auto-collect oldest-first đến giới hạn storage, Item dư giữ timer gốc; Item còn lại sau khi Defender bị loại bỏ. Click Item được ưu tiên hơn click Defender.
 
+**Cân bằng hiện tại (Grassland, `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30)):** Power Crystal Wave Reward theo Wave 1–5 = `[0,0,0,1,1]`; Crystal drop chance khi Enemy chết: Zombie 0%, Husk 10%, Vindicator 35%, Pillager 40% (mỗi lần rớt 1 Crystal). Random Crystal Item tắt trong Campaign (`enableRandomCrystalItems: false`).
+
 Không tự đặt Ability Cost, Wave Reward amounts hoặc thuật toán chọn phân phối ngẫu nhiên ngoài khoảng thời gian/cell rules đã xác nhận.
 
-## 9. Special Ability Balancing
+## 9. Special Ability Balancing (đã cân bằng)
 
-| Defender | Ability ID | Power Crystal Cost | Cooldown | Damage / Effect Amount | Duration / Range |
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30). AD = Attack Damage của Defender sở hữu; mọi Ability tốn `1` Power Crystal, `0s` cooldown, `requiresTarget: false`. Mô tả cơ chế chi tiết xem `ABILITY_CATALOG.md`.
+
+| Defender | Ability ID | Power Crystal Cost | Cooldown (s) | Target Scope | Damage / Effect (đã cân bằng) |
 | --- | --- | --- | --- | --- | --- |
-| Snow Golem | `blizzard` | TBD | TBD | TBD | TBD |
-| Steel Guardian | `iron_bastion` | TBD | TBD | TBD | TBD |
-| Iron Golem | `earthquake` | TBD | TBD | TBD | TBD |
-| Skeleton | `arrow_storm` | TBD | TBD | TBD | TBD |
-| Wolf | `pack_frenzy` | TBD | TBD | TBD | TBD |
-| Blaze | `inferno` | TBD | TBD | TBD | TBD |
-| Skeleton Sniper | `piercing_barrage` | TBD | TBD | TBD | TBD |
-| Ice Golem | `absolute_zero` | TBD | TBD | TBD | TBD |
-| Frost Guardian | `glacial_fortress` | TBD | TBD | TBD | TBD |
-| Flame Fang | `wildfire_rush` | TBD | TBD | TBD | TBD |
-| Inferno Archer | `meteor_arrow_rain` | TBD | TBD | TBD | TBD |
-| Alpha Wolf | `alpha_howl` | TBD | TBD | TBD | TBD |
+| Snow Golem | `blizzard` | 1 | 0 | `same-lane-enemies` | instant-damage 100% AD [slow -60% 5s] |
+| Iron Golem | `earthquake` | 1 | 0 | `same-lane-enemies-ahead` | instant-damage 300% AD [stun 2s] |
+| Skeleton | `arrow_storm` | 1 | 0 | `same-lane-enemy-in-range` | multihit-projectile 100% AD ×16 |
+| Wolf | `pack_frenzy` | 1 | 0 | `self` | status [buff +100% AS +50% AD 8s] |
+| Blaze | `inferno` | 1 | 0 | `same-lane-enemies` | multihit-falling-area 125% AD ×8 [burn 25% AD/s 5s] |
+| Skeleton Sniper | `piercing_barrage` | 1 | 0 | `self` | projectile 600% AD |
+| Ice Golem | `absolute_zero` | 1 | 0 | `all-enemies` | status [freeze 4s] |
+| Frost Guardian | `glacial_fortress` | 1 | 0 | `self` | shield Shield 50% MaxHP |
+| Flame Fang | `wildfire_rush` | 1 | 0 | `first-enemy-per-lane` | instant-damage 250% AD [burn 50% AD/s 6s] |
+| Inferno Archer | `meteor_arrow_rain` | 1 | 0 | `area-3x3-closest-enemy` | multihit-falling-area 100% AD ×8 [burn 25% AD/s 5s] |
+| Alpha Wolf | `alpha_howl` | 1 | 0 | `ally-3x3` | status [buff +100% AS +50% AD 8s] |
+| Steel Guardian | `iron_bastion` | 1 | 0 | `ally-3x3` | shield Shield 100% MaxHP; redirect redirect 50%/8s |
+| Iron Ranger | `siege_volley` | 1 | 0 | `same-lane-enemy-in-range` | projectile 450% AD +20% MaxHP mục tiêu [stun 1s] |
+| Ironfang Guardian | `guardian_charge` | 1 | 0 | `self` | projectile 350% AD [stun 1.5s] |
+| Magma Colossus | `eruption` | 1 | 0 | `same-lane-enemies` | instant-damage 350% AD [burn 30% AD/s 5s]; shield Shield 30% MaxHP |
+| Frostbite Ranger | `glacier_barrage` | 1 | 0 | `self` | projectile 300% AD [freeze 2.5s] [slow -50% 5s] |
+| Frostfang | `winter_pounce` | 1 | 0 | `front-3-cells` | instant-damage 250% AD [slow -50% 4s] |
+| Steam Warden | `thermal_collapse` | 1 | 0 | `area-3x3-self` | instant-damage 250% AD [slow -50% 5s] |
+| Bonefang Hunter | `predator_mark` | 1 | 0 | `highest-hp-same-lane` | status [buff +50% AS 6s]; status [vulnerable +40% dmg nhận 6s]; instant-damage 250% AD |
+| Infernal Archon | `solar_cataclysm` | 1 | 0 | `all-enemies` | instant-damage 250% AD [burn 30% AD/s 5s] |
+| Villager | `emerald_harvest` | 1 | 0 | `self` | resource-burst +200 EM (4 item) |
+| Master Trader | `grand_caravan` | 1 | 0 | `self` | resource-burst +250 EM (10 item) |
 
-Tên Ability và liên kết Defender lấy từ `ABILITY_CATALOG.md`. Ý tưởng Effect trong tài liệu đó vẫn là **Draft**, không được tự xem là cơ chế đã duyệt.
+Tên Ability và liên kết Defender lấy từ `ABILITY_CATALOG.md` (Confirmed v2.2); số liệu hiệu ứng ở bảng trên là giá trị đã cân bằng.
 
-**Chưa chốt:** Có Cooldown riêng cho từng Ability hay không; hình dạng AOE; phạm vi xuyên Lane; hiệu ứng Slow/Freeze/Burn/Shield/Buff; quy tắc cộng dồn, miễn nhiễm, làm mới; Targeting UX.
+**Đã chốt (2026-11-**Đã chốt (2026-11-26/30):** mọi Ability `1` Power Crystal, `0s` cooldown, không cần mục tiêu; hình dạng AOE, quy tắc cộng dồn/làm mới và status effect được mô tả trong `ABILITY_CATALOG.md` §2, §8.culty và Spawn Balancing
 
-## 10. Wave Difficulty và Spawn Balancing
+### 10.1. Bảng 5 Waves (Grassland — đã cân bằng)
 
-### 10.1. Bảng 5 Waves
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30) (`levels/campaign-levels.json`, level `grassland`, seed `20261123`, `laneMode: sequential`).
 
-| Wave | Enemy Composition | Enemy Count | Allowed Rows | Spawn Interval | Initial Delay | Next Wave Delay | Power Crystal Reward |
+| Wave | Enemy Composition | Enemy Count | Allowed Rows (Lanes) | Spawn Interval (theo group) | Initial Delay | Next Wave Delay | Power Crystal Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 2 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 3 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 5 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| 1 | 5 Zombie | 5 | 0,1,2,3,4 | 5s | 10s | 5s | 0 |
+| 2 | 4 Zombie, 2 Husk | 6 | 0,1,2,3,4 | 2.5s / 4s | 0s | 5s | 0 |
+| 3 | 3 Zombie, 2 Husk, 2 Pillager | 7 | 0,1,2,3,4 | 2.2s / 3.5s / 4s | 0s | 5s | 0 |
+| 4 | 3 Husk, 2 Vindicator, 2 Pillager | 7 | 0,1,2,3,4 | 2.8s / 3.5s / 3.5s | 0s | 5s | 1 |
+| 5 | 5 Zombie, 3 Husk, 3 Vindicator, 2 Pillager | 13 | 0,1,2,3,4 | 1.5s / 3s / 3s / 3.5s | 0s | 4s | 1 |
 
-**Confirmed:** Có 5 Waves, sử dụng 4 Enemy Types trong phạm vi MVP. **Chưa xác nhận** thứ tự xuất hiện từng loại Enemy, số lượng, thời điểm Spawn, Lane và Reward. Bảng tiến trình ở `LEVEL_DESIGN.md` chỉ là **Draft**, không được tự chép thành cấu hình chính thức.
+**Confirmed:** Có 5 Waves, sử dụng 4 Enemy Types trong phạm vi MVP. Thứ tự xuất hiện, số lượng, thời điểm Spawn, Lane và Reward của từng Wave lấy theo bảng đã cân bằng ở trên.
 
 ### 10.2. Các yếu tố cần đánh giá
 
@@ -304,7 +378,7 @@ Các mục này là **rủi ro cần kiểm thử**, không phải cơ chế m�
 ### Nhóm B — Defender và Fusion
 
 5. HP, Damage, Attack Speed, Range, Summon Energy Cost, Summon Cooldown của 5 Base Defenders?
-6. HP, Damage, Attack Speed, Range và Attack Rules của 7 Fusion Defenders?
+6. HP, Damage, Attack Speed, Range và Attack Rules của 15 Fusion Defenders (+ Master Trader)?
 7. HP Output = 100% own Max HP, không inherited statuses và có thể attack ngay khi valid target đã Confirmed. Fusion interaction cooldown/animation và chi tiết implementation còn TBD.
 
 ### Nhóm C — Enemy
@@ -334,9 +408,9 @@ Các mục này là **rủi ro cần kiểm thử**, không phải cơ chế m�
 ## 16. Acceptance Criteria cho tài liệu Balance
 
 - [ ] Tất cả 5 Base Defenders có dòng thông số rõ ràng.
-- [ ] Tất cả 7 Fusion Defenders có dòng thông số rõ ràng.
+- [ ] Tất cả 15 Fusion Defenders (+ Master Trader) có dòng thông số rõ ràng.
 - [ ] Tất cả 4 Enemies có dòng thông số rõ ràng.
-- [ ] Tất cả 12 required Special Abilities (11 existing draft IDs; Steel Guardian `iron_bastion` (effects TBD)) có dòng Cost/Cooldown/Effect.
+- [ ] Tất cả 22 Special Abilities (20 chiến đấu + `emerald_harvest`, `grand_caravan`) có dòng Cost/Cooldown/Effect.
 - [ ] Cả 5 Waves có bảng Composition/Spawn/Reward.
 - [ ] Các thông số chưa được xác nhận đều là TBD.
 - [ ] Không sử dụng số Prototype như thông số chính thức.

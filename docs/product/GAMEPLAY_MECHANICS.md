@@ -14,6 +14,8 @@
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
+
 ## 1. Overview
 
 ### 1.1. Purpose
@@ -730,11 +732,11 @@ Không nhất thiết phải tìm lại mục tiêu ở mọi frame. Hệ thốn
 
 Fusion kết hợp hai Defender còn sống theo Recipe được phê duyệt. MVP ban đầu có đúng 5 Base Defenders và 6 công thức Tier-1 + Tier-1 → Tier-2 trong `ENTITY_CATALOG.md` / `FUSION_RECIPES.md`.
 
-**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu chỉ phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2; Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
+**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2 (mở rộng lên 15 Recipe ngày 23/11/2026, cộng `fusion_master_trader` theo PGD-03); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
 
 Fusion miễn phí: **0 Energy, 0 Power Crystal**. Không kiểm tra, trừ hoặc hoàn tài nguyên. Triệu hồi hai Defender đầu vào vẫn tốn Energy bình thường.
 
-Không giới hạn khoảng cách, kề nhau hoặc Lane. Source và Target có thể nằm ở hai góc đối diện của Battlefield 5 × 9. Đây là cơ chế chiến thuật trọng tâm của trò chơi.
+Không giới hạn khoảng cách, kề nhau hoặc Lane. Source và Target có thể nằm ở hai góc đối diện của Battlefield 5 × 10. Đây là cơ chế chiến thuật trọng tâm của trò chơi.
 
 ### 8.2. Fusion Interaction
 
@@ -792,8 +794,8 @@ Hệ thống kiểm tra:
 
 - Game State là Playing.
 - Source Defender và Target Defender tồn tại, còn sống và là hai instance riêng biệt.
-- Cả hai có Tier/IDs tương thích Recipe được phê duyệt, không bị Lock và đang ở trạng thái cho phép Fusion. Nội dung hiện tại chỉ có bảy Recipe Tier-1 + Tier-1 → Tier-2; engine không có Tier ceiling.
-- Có Recipe được phê duyệt, đang bật và đã unlock; nội dung initial là bảy Recipe MVP. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
+- Cả hai có Tier/IDs tương thích Recipe được phê duyệt, không bị Lock và đang ở trạng thái cho phép Fusion. Nội dung hiện tại gồm 15 Recipe Tier-1 + Tier-1 → Tier-2 (Confirmed 2026-11-23) và `fusion_master_trader` (PGD-03); engine không có Tier ceiling.
+- Có Recipe được phê duyệt, đang bật và đã unlock; nội dung hiện tại là 15 Recipe MVP + `fusion_master_trader`. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
 - Source và Target vẫn chiếm đúng ô Grid hợp lệ.
 
 Không kiểm tra Energy, Power Crystal, khoảng cách, kề nhau hoặc cùng Lane.
@@ -832,7 +834,7 @@ Không kiểm tra, trừ hoặc hoàn tài nguyên. Không được tạo output
 Fusion thất bại khi:
 
 - Không có Recipe phù hợp đã được phê duyệt, đang bật và đã unlock.
-- Source hoặc Target không hợp lệ, đã chết, bị Lock hoặc Input IDs/Tiers không khớp Recipe được phê duyệt. Tier-1 là yêu cầu của bảy Recipe ban đầu, không phải hard engine ceiling; higher-tier inputs chỉ hợp lệ khi có Recipe tương ứng được phê duyệt trong tương lai.
+- Source hoặc Target không hợp lệ, đã chết, bị Lock hoặc Input IDs/Tiers không khớp Recipe được phê duyệt. Tier-1 là yêu cầu của các Recipe hiện tại, không phải hard engine ceiling; higher-tier inputs chỉ hợp lệ khi có Recipe tương ứng được phê duyệt trong tương lai.
 - Source và Target là cùng một instance.
 - Grid Occupancy không còn hợp lệ.
 - Trận đấu không ở trạng thái Playing.
@@ -860,7 +862,7 @@ Không cộng trực tiếp toàn bộ chỉ số của hai Defender đầu vào
 
 ### 8.9. Fusion Tier
 
-**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu chỉ phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2; Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
+**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2 (mở rộng lên 15 Recipe ngày 23/11/2026, cộng `fusion_master_trader` theo PGD-03); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
 
 Tier và Recipe matching dùng data definitions; không hardcode điều kiện `inputTier === 1` ở engine cho mọi Recipe. Tier cao hơn không có Recipe được duyệt hiện tại phải bị từ chối vì thiếu approved Recipe, không vì hard Tier ceiling.
 
@@ -1211,7 +1213,7 @@ Gameplay Mechanics được xem là triển khai đúng khi đáp ứng các đi
 - [ ] Fusion Defender xuất hiện tại ô Target Defender.
 - [ ] Fusion không kiểm tra hoặc tiêu hao Energy/Power Crystal, kể cả khi Energy bằng 0.
 - [ ] Fusion hoạt động xuyên Lane và giữa hai góc đối diện.
-- [ ] Đúng bảy approved Recipe dùng năm Base Defenders; engine không có Tier ceiling, không tự thêm higher-tier content.
+- [ ] Đúng 15 approved Recipe dùng năm Base Defenders (+ `fusion_master_trader` từ Villager); engine không có Tier ceiling, không tự thêm higher-tier content.
 - [ ] Output 100% own Max HP, không inherited status effects và attack-ready khi có valid target.
 - [ ] Fusion thất bại không làm mất Defender, Energy hoặc Power Crystal.
 - [ ] Không thể sử dụng cùng một Defender trong nhiều Fusion đồng thời.
@@ -1269,7 +1271,7 @@ Các tham số resource đã Confirmed ở mục 4/5, output Fusion ở mục 8,
 
 Quyết định hiện hành ngày 03/11/2026 đã hợp nhất vào Energy, Power Crystal, Enemy Rewards, Fusion Output/Tier, Game State và Timing. Product scope, progression và persistence:
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed:** Main Menu, Level Selection, Settings, Achievements và Defender Collection; basic in-game instructions, không cần interactive tutorial.
 

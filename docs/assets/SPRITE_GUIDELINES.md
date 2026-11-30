@@ -13,9 +13,10 @@
 ## 2. Sprite Scope
 
 - 5 Base Defenders: Snow Golem, Iron Golem, Skeleton, Wolf, Blaze.
-- 7 Fusion Defenders: Steel Guardian, Skeleton Sniper, Ice Golem, Frost Guardian, Flame Fang, Inferno Archer, Alpha Wolf.
+- 15 Fusion Defenders (Confirmed 2026-11-23): Skeleton Sniper, Steel Guardian, Iron Ranger, Ice Golem, Frost Guardian, Frostbite Ranger, Alpha Wolf, Ironfang Guardian, Bonefang Hunter, Frostfang, Infernal Archon, Magma Colossus, Steam Warden, Inferno Archer, Flame Fang.
+- Economy (PGD-03, 2026-11-27): Villager (Base) và Master Trader (Fusion Tier-2).
 - 4 Enemies: Zombie, Husk, Vindicator, Pillager.
-- Grassland battlefield, 5×9 Grid và visual effects cần thiết cho combat/Fusion/Abilities.
+- Grassland battlefield, 5×10 Grid và visual effects cần thiết cho combat/Fusion/Abilities.
 
 ## 3. Hướng dẫn hình ảnh (Proposed)
 

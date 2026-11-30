@@ -16,10 +16,10 @@ Pixel dimensions, atlas layout, source licensing/attribution policy và pipeline
 
 | Nhóm | Phạm vi MVP |
 | --- | --- |
-| Defender sprites | 5 Base + 7 Fusion Defenders |
+| Defender sprites | 5 Base + 15 Fusion Defenders chiến đấu; thêm `villager` và `master_trader` (PGD-03) |
 | Enemy sprites | Zombie, Husk, Vindicator, Pillager |
-| Battlefield | Grassland, 5×9 Grid, background/tiles |
-| Effects | Combat, Fusion, 12 required Special Abilities (11 existing draft IDs; Steel Guardian `iron_bastion` (effects TBD)) |
+| Battlefield | Grassland, 5×10 Grid, background/tiles |
+| Effects | Combat, Fusion, 20 Special Abilities chiến đấu + `emerald_harvest`, `grand_caravan` (PGD-03) |
 | UI assets | HUD, Energy, Power Crystal, controls |
 | Audio | Optional/deferred; không bắt buộc SFX/BGM cho MVP |
 

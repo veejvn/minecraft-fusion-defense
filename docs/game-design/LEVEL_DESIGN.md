@@ -69,7 +69,7 @@ R4  [ ][ ][ ][ ][ ][ ][ ][ ][ ][ ]  <--- Enemy
 - Fusion thực hiện bằng cách kéo Source lên Target; Source và Target có thể ở bất kỳ Lane hoặc khoảng cách nào.
 - Fusion miễn phí: 0 Energy, 0 Power Crystal.
 - Hai Defender đầu vào bị tiêu thụ; Fusion Output xuất hiện tại **Target Cell**, Source Cell trở thành trống.
-- Initial content chỉ bảy approved Tier-1 + Tier-1 → Tier-2 Recipes; engine không có Tier ceiling, future content cần phê duyệt.
+- Content hiện tại chỉ gồm các Tier-1 + Tier-1 → Tier-2 Recipes đã duyệt (15 pairwise + `fusion_master_trader`); engine không có Tier ceiling, future content cần phê duyệt.
 - **Confirmed:** Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effects tích cực hoặc tiêu cực từ input, có thể tấn công ngay khi có target hợp lệ. Không cộng chỉ số hai input.
 - Không được thêm quy tắc Fusion cùng Lane, liền kề hoặc tiêu Energy vào Level Config.
 
@@ -126,17 +126,19 @@ Không tự suy ra rằng mọi Enemy có thể đổi Lane; Enemy Behavior do E
 
 **Tính xác định:** Nếu chọn Lane ngẫu nhiên, nên dùng Seed để tái hiện trận đấu khi Test. Đây là đề xuất kỹ thuật, không phải quyết định gameplay đã xác nhận.
 
-## 6. Thiết kế 5 Waves (Draft)
+## 6. Thiết kế 5 Waves (đã cân bằng)
 
-| Wave | Mục tiêu trải nghiệm | Enemy đề xuất | Áp lực chính | Phần thưởng |
-| --- | --- | --- | --- | --- |
-| 1 | Học phòng thủ cơ bản | Zombie | Nhẹ, ít Lane | Power Crystal: TBD |
-| 2 | Phân bổ Defender | Zombie, Husk | Enemy bền hơn | Power Crystal: TBD |
-| 3 | Ứng phó Enemy nhanh | Zombie, Vindicator | Tốc độ, nhiều Lane | Power Crystal: TBD |
-| 4 | Xử lý Enemy tầm xa | Husk, Vindicator, Pillager | Phối hợp tấn công | Power Crystal: TBD |
-| 5 | Kiểm tra toàn bộ cơ chế | Zombie, Husk, Vindicator, Pillager | Áp lực tổng hợp | Power Crystal: TBD |
+Nguồn: `packages/game-data/levels/campaign-levels.json` (level `grassland`), Owner xác nhận ngày 2026-11-30; chi tiết Spawn Group xem `GAME_BALANCING.md` §10.1.
 
-**Tất cả thành phần trong bảng, trừ số lượng 5 Waves và danh sách 4 Enemy, là đề xuất.** Chưa xác nhận số Enemy, tỷ lệ Spawn, thời điểm Spawn, Lane, số Power Crystal thưởng hoặc thời lượng Wave.
+| Wave | Enemy Composition | Enemy Count | Lanes | Initial Delay | Next Wave Delay | Power Crystal Reward |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5 Zombie | 5 | 0,1,2,3,4 | 10s | 5s | 0 |
+| 2 | 4 Zombie, 2 Husk | 6 | 0,1,2,3,4 | 0s | 5s | 0 |
+| 3 | 3 Zombie, 2 Husk, 2 Pillager | 7 | 0,1,2,3,4 | 0s | 5s | 0 |
+| 4 | 3 Husk, 2 Vindicator, 2 Pillager | 7 | 0,1,2,3,4 | 0s | 5s | 1 |
+| 5 | 5 Zombie, 3 Husk, 3 Vindicator, 2 Pillager | 13 | 0,1,2,3,4 | 0s | 4s | 1 |
+
+Bảng trên thay thế bản đề xuất (Draft) ban đầu; số Enemy, Lane, thời điểm Spawn và Power Crystal thưởng lấy từ dữ liệu đã cân bằng.
 
 ### 6.1. Nguyên tắc cân bằng sơ bộ (Draft)
 
@@ -167,9 +169,9 @@ Terminal result đã resolve không bị event sau thay đổi.
 
 ## 8. Tài nguyên trong Level
 
-### 8.1. Energy
+### 8.1. Energy / Emerald
 
-**Confirmed:** initial Energy 0, +50 direct credit ngay t=0, sau đó +50 mỗi 3 giây Game Time; Unlimited cap. Enemy death Energy rewards cộng trực tiếp theo Game Balancing.
+**Cập nhật (PGD-03 + cân bằng 2026-11-30):** Emerald khởi đầu 100, không còn Passive Energy; nguồn Emerald là Villager/Master Trader, Village Supply Chest (+50/10s) — xem `GAME_BALANCING.md` §7.1. Bản gốc (đã thay thế): initial Energy 0, +50 direct credit ngay t=0, sau đó +50 mỗi 3 giây Game Time; Unlimited cap. Enemy death Energy rewards cộng trực tiếp theo Game Balancing.
 
 Energy Items click-to-collect, lifetime 10 giây Game Time; ngẫu nhiên hợp lệ không bắt buộc snap Grid, amount/spawn rate còn TBD. Pause dừng timers và cấm collect. Energy dùng Summon, không dùng Fusion.
 
@@ -222,7 +224,7 @@ Khi terminal result được resolve: dừng Spawn/Combat, khóa gameplay, hiể
 {
   "id": "grassland_01",
   "biome": "grassland",
-  "grid": { "rows": 5, "columns": 9 },
+  "grid": { "rows": 5, "columns": 10 },
   "enemySpawnSide": "RIGHT",
   "baseSide": "LEFT",
   "waveCount": 5,
@@ -256,7 +258,7 @@ Khi terminal result được resolve: dừng Spawn/Combat, khóa gameplay, hiể
 
 ### 11.1. Quy tắc kiểm tra dữ liệu
 
-- `grid.rows === 5`, `grid.columns === 9` trong MVP.
+- `grid.rows === 5`, `grid.columns === 10` trong MVP.
 - `waveCount === waves.length === 5` ở dữ liệu hoàn chỉnh.
 - Mọi `enemyId` phải tồn tại trong Entity Catalog.
 - `allowedRows` chỉ chứa Row hợp lệ, không rỗng khi Spawn Group cần chọn Lane.

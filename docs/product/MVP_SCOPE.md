@@ -5,9 +5,11 @@
 
 **Decision references:** [Documentation Policy](../DOCUMENTATION_POLICY.md), [PGD-01 Steel Guardian](../decisions/PGD-01-STEEL-GUARDIAN.md), and confirmed decisions in the current repository catalogs. Historical Notion links are archival only; Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign (không còn "Grassland duy nhất"; Grassland là level đầu tiên). Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên.
+
 ## 1. Mục tiêu MVP
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed:** basic Minecraft-style Pixel Art cho Base Defender, Enemy, Fusion Defender và battlefield Grassland; simple animations được chấp nhận. Placeholder-only không đáp ứng tiêu chí hình ảnh cuối Functional MVP. Sprite dimensions/frame counts và pipeline cụ thể vẫn TBD.
 
@@ -18,7 +20,7 @@
 | Hạng mục | Functional MVP | Trạng thái |
 | --- | --- | --- |
 | Platform | Desktop Web PC/laptop, Local only, internal testing | Confirmed |
-| Campaign / difficulty / language | Grassland, 5 Waves, 5 × 9, beginner-friendly, English-only | Confirmed |
+| Campaign / difficulty / language | Grassland, 5 Waves, 5 × 10, beginner-friendly, English-only | Confirmed |
 | Content | 5 Base Defenders, 4 Enemy types, 15 approved Fusion Defenders/Recipes, 20 Confirmed Special Abilities (cập nhật 23/11/2026) | Confirmed scope & ability mechanics |
 | Fusion | Miễn phí, mọi Lane/khoảng cách, Output tại Target; 100% own Max HP, no inherited status effects, attack khi có target | Confirmed |
 | Resources | Energy/Crystal values và delivery theo Gameplay Mechanics / Game Balancing | Confirmed cho các thông số đã liệt kê |
@@ -90,7 +92,7 @@ Danh mục là phạm vi MVP đã xác nhận; không suy diễn rằng mọi gi
 - Interactive tutorial, audio bắt buộc, Base HP/Lives.
 - Defender, Enemy, Ability hoặc Recipe ngoài nội dung đã được phê duyệt.
 
-**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu chỉ phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2; Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
+**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2 (mở rộng lên 15 Recipe ngày 23/11/2026, cộng `fusion_master_trader` theo PGD-03); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
 
 Không tự đưa ý tưởng ngoài MVP vào Roadmap.
 
@@ -114,8 +116,8 @@ Không tự đưa ý tưởng ngoài MVP vào Roadmap.
 
 **Confirmed:** Save & Resume trận đang chơi sau browser reload/close; persistent unlock progression giữa các trận là dữ liệu riêng. Cơ chế lưu, schema snapshot, thời điểm ghi và implementation cụ thể vẫn TBD.
 
-- [ ] Local Desktop Web chạy được Campaign Grassland 5 × 9, 5 Waves.
-- [ ] Summon, combat, resources, 7 Fusion Recipes và 12 Ability theo cấu hình được duyệt.
+- [ ] Local Desktop Web chạy được Campaign Grassland 5 × 10, 5 Waves.
+- [ ] Summon, combat, resources, 15 Fusion Recipes (+ `fusion_master_trader`) và 22 Ability theo cấu hình được duyệt.
 - [ ] Event Queue / terminal result theo Gameplay Mechanics.
 - [ ] Achievements/unlocks chỉ ghi nhận khi Victory; replay Victory cộng tiến độ tích lũy; Defeat không cộng.
 - [ ] Save & Resume sau browser reload/close và persistent progression được kiểm chứng.

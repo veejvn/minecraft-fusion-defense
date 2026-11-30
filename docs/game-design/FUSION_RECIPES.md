@@ -19,7 +19,7 @@ Fusion combines two valid living Defender instances by dragging Source onto Targ
 
 ## 2. Confirmed mechanics
 
-- **Fusion costs 0 Energy** and **0 Power Crystal** when fusing two placed Defenders via the **Fusion Glove** (15s Game-Time cooldown; can also Move a Defender to an empty cell). Players may also **drag or click a Base Defender shop card directly onto a compatible Tier-1 Defender** (`summon-fuse`), paying that shop card's normal Energy cost and triggering its card cooldown without needing the Glove.
+- **Fusion costs 0 Energy** and **0 Power Crystal** when fusing two placed Defenders via the **Fusion Glove** (10s Game-Time cooldown — đã cân bằng 2026-11-30, trước đó 15s; can also Move a Defender to an empty cell). Players may also **drag or click a Base Defender shop card directly onto a compatible Tier-1 Defender** (`summon-fuse`), paying that shop card's normal Energy cost and triggering its card cooldown without needing the Glove.
 - **Shovel Tool:** Removes any living Defender immediately (0 Energy, 0% Energy refund, 0s cooldown) to free a grid cell.
 
 ### Pending Tool Sprites (`2026-11-23` Image Session Brief)
@@ -27,9 +27,9 @@ Fusion combines two valid living Defender instances by dragging Source onto Targ
 | --- | --- | --- | --- |
 | `fusion_glove` | `/assets/sprites/items/fusion_glove.png` | `64×64` | Golden-diamond Minecraft pixel-art enchanted gauntlet/glove icon with subtle cyan energy rune at the cuff, crisp dark outline, transparent background. |
 | `shovel` | `/assets/sprites/items/shovel.png` | `64×64` | Crisp Minecraft pixel-art iron & oak wooden shovel icon angled diagonally (45°), dark outline, transparent background. |
-- **No distance limit or lane restriction.** Source and Target may occupy any two distinct valid cells in the 5 × 9 battlefield, including opposite corners and different lanes.
+- **No distance limit or lane restriction.** Source and Target may occupy any two distinct valid cells in the 5 × 10 battlefield, including opposite corners and different lanes.
 - **Order-independent matching:** A + B yields the same output as B + A. The output's position depends on which instance is Target.
-- Source and Target must be distinct, alive, unlocked Defender instances matching an approved, enabled and unlocked Recipe's input IDs and Tiers; game state must be `PLAYING`. Initial seven recipes use Tier-1 inputs; this is not an engine-wide Tier ceiling. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
+- Source and Target must be distinct, alive, unlocked Defender instances matching an approved, enabled and unlocked Recipe's input IDs and Tiers; game state must be `PLAYING`. All current recipes (15 pairwise + `fusion_master_trader`) use Tier-1 inputs; this is not an engine-wide Tier ceiling. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
 - **Confirmed:** Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effects tích cực hoặc tiêu cực từ input, có thể tấn công ngay khi có target hợp lệ. Không cộng chỉ số hai input.
 - Fusion executes atomically; failed attempts do not delete units or change resources or grid occupancy.
 
@@ -143,8 +143,8 @@ Do **not** check Energy, Power Crystal, distance, adjacency or same-lane status.
 | Field | Type | Constraint |
 | --- | --- | --- |
 | `id` | string | Unique |
-| `inputA` | string | Existing approved input Defender ID; Tier-1 in the seven initial recipes |
-| `inputB` | string | Existing approved input Defender ID; Tier-1 in the seven initial recipes |
+| `inputA` | string | Existing approved input Defender ID; Tier-1 in all current recipes |
+| `inputB` | string | Existing approved input Defender ID; Tier-1 in all current recipes |
 | `output` | string | Existing approved output ID; Tier-2 in initial content |
 | `requiredTier` | integer | Proposed field for current same-Tier recipes; value 1 in initial data, not a hard engine ceiling |
 | `outputTier` | integer | 2 in initial content; future values require approved recipes |
@@ -186,7 +186,7 @@ Normalize the input pair (for example, lexicographically sorted IDs) and reject 
 
 ## 10. Acceptance criteria
 
-- [ ] Seven recipes resolve from the five MVP Base Defenders.
+- [ ] Fifteen recipes resolve from the five MVP combat Base Defenders (plus `fusion_master_trader` from two Villagers).
 - [ ] Same-type and cross-type combinations work.
 - [ ] Order-independent matching works.
 - [ ] Energy = 0 does not block a valid Fusion.
@@ -194,7 +194,7 @@ Normalize the input pair (for example, lexicographically sorted IDs) and reject 
 - [ ] Cross-lane and maximum-distance Fusion work.
 - [ ] Output appears at Target cell; Source cell becomes empty.
 - [ ] No duplicate outputs, lost units on failure or inconsistent occupancy.
-- [ ] Engine validates approved Recipe data across any Tier; only seven Tier-2 output Recipes are approved initially.
+- [ ] Engine validates approved Recipe data across any Tier; only the fifteen pairwise Tier-2 output Recipes (plus `fusion_master_trader`) are approved.
 - [ ] Output 100% own Max HP, no inherited statuses, attack-ready with valid target.
 - [ ] Paused/Defeat/Victory states reject Fusion.
 

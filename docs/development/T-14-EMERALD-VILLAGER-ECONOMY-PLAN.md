@@ -1,7 +1,7 @@
 # T-14 — Implementation Plan: Emerald Economy, Villager, Master Trader & Village Supply Chest
 
 **Source file:** `docs/development/T-14-EMERALD-VILLAGER-ECONOMY-PLAN.md`  
-**Status:** Confirmed Plan — Ready for Implementation (`2026-11-27`)  
+**Status:** Confirmed Plan — Implemented (xem ROADMAP §3A T-14, commit `0fd4061`, 2026-11-28)  
 **Authority:** [PGD-03 Confirmed Specifications](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md)
 
 ---

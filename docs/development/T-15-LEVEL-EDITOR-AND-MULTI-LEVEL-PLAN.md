@@ -1,7 +1,7 @@
 # T-15 — Implementation Plan: Dev Stage Studio (`/editor`) & Multi-Level Campaign
 
 **Source file:** `docs/development/T-15-LEVEL-EDITOR-AND-MULTI-LEVEL-PLAN.md`  
-**Status:** Confirmed Plan — Ready for Implementation (`2026-11-28`)  
+**Status:** Confirmed Plan — Implemented in code (commits `518b3ab`, `3f6133e`, `af8e169`, 2026-11-28); báo cáo nghiệm thu chưa có  
 **Authority:** [PGD-04 Confirmed Specifications](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) · [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md)
 
 ---
@@ -22,7 +22,7 @@ Triển khai **Dev Stage Studio (`/editor`)** và kiến trúc **Multi-Level Cam
    - Khởi tạo mảng Campaign Stages bắt đầu bằng dữ liệu hiện tại của `grassland.json` (giữ nguyên mọi thông số Chủ dự án đã cân bằng).
 2. **`packages/game-data/src/mvp-dataset.ts` & `src/index.ts`:**
    - Thêm Zod schemas:
-     - `startingDefenderSchema`: `{ definitionId: stableIdSchema, row: 0..4, column: 0..8 }`.
+     - `startingDefenderSchema`: `{ definitionId: stableIdSchema, row: 0..4, column: 0..9 }`.
      - `levelUnlockRequirementSchema`: `z.discriminatedUnion('kind', [{ kind: 'always' }, { kind: 'clear-level', levelId: stableIdSchema }])`.
      - `levelDifficultySchema`: `'easy' | 'normal' | 'hard' | 'expert'`.
      - `levelThemeSchema`: `'grassland'` (mở rộng được cho tile biome sau này).
@@ -78,7 +78,7 @@ Tách các component gọn gàng, bám chuẩn CSS pixel tối và vừa khung n
    - Thanh chọn Wave (`+ Add Wave`, `Duplicate Wave`, `Move ↑/↓`, `Delete Wave`) + cấu hình `initialDelaySeconds`, `delayBeforeNextWaveSeconds`, `waveCrystals`.
    - **Sơ đồ Timeline 5 Lane (`L1–L5`):** Trục thời gian theo giây (`0s → kết thúc spawn`) vẽ biểu tượng từng Enemy tại đúng thời điểm xuất hiện trên các lane tương ứng theo `laneMode` (`fixed` / `sequential` / `random` preview), hiển thị tổng số lượng Enemy và tổng HP của Wave, bấm trực tiếp vào marker hoặc hàng nhóm để chỉnh SpawnGroup (`enemyId`, `count`, `allowedLanes`, `laneMode`, `startOffsetSeconds`, `intervalSeconds`).
 3. `starting-grid-editor.tsx`:
-   - Lưới 5×9 trực quan để chọn bất kỳ Tier-1 hoặc Tier-2 Defender đặt/gỡ khỏi ô khởi đầu (`startingDefenders`) kèm tổng quan sức mạnh mở màn.
+   - Lưới 5×10 trực quan để chọn bất kỳ Tier-1 hoặc Tier-2 Defender đặt/gỡ khỏi ô khởi đầu (`startingDefenders`) kèm tổng quan sức mạnh mở màn.
    - Bảng tick `allowedBaseDefenderIds` (chọn toàn bộ hoặc lọc từng Base Defender được phép dùng) + tùy chọn `ignoreUnlockRestrictions`.
 4. `editor-testplay-modal.tsx`:
    - Khởi chạy `PlaytestScene` + `PlaytestController` ngay trên bản nháp đang chỉnh (không cần lưu trước), hỗ trợ chọn **Start from Wave 1..N** và override **Test Emeralds** để kiểm chứng ngay lập tức.

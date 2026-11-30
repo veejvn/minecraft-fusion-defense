@@ -5,9 +5,11 @@
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
+
 ## 1. Mục tiêu
 
-Định nghĩa trách nhiệm của Game Runtime, các Game Systems và luồng giao tiếp với React để AI Agent có cơ sở triển khai từng phần. Runtime phục vụ một Grassland Level, Battlefield 5×9, 5 Waves, 5 Base Defenders, 4 Enemy Types, 7 Fusion Defenders và 12 required Special Abilities (11 existing draft IDs; Steel Guardian `iron_bastion` (effects TBD)).
+Định nghĩa trách nhiệm của Game Runtime, các Game Systems và luồng giao tiếp với React để AI Agent có cơ sở triển khai từng phần. Runtime phục vụ một Grassland Level, Battlefield 5×10, 5 Waves, 5 Base Defenders chiến đấu, 4 Enemy Types, 15 Fusion Defenders và 20 Special Abilities (Confirmed v2.2); PGD-03 (2026-11-27) bổ sung Economy: `villager` (Base), `master_trader` (Tier-2, recipe thứ 16), `emerald_harvest` và `grand_caravan`; dữ liệu runtime hiện có 6 Base / 16 Fusion / 16 Recipes / 22 Abilities.
 
 ## 2. Ranh giới Runtime
 
@@ -50,13 +52,13 @@ React UI / HUD
 | --- | --- | --- |
 | Game State | Quản lý Playing, Pause, Victory, Defeat và lifecycle | Tên/trạng thái Loading, Ready còn Draft kỹ thuật |
 | Simulation Clock | Cập nhật gameplay bằng fixed timestep; điều phối gameplay timers | Tick rate và thứ tự update nội bộ TBD |
-| Battlefield / Grid | Quản lý 5×9 cells, occupancy của Defender và 5 Lanes | Enemy di chuyển liên tục theo Lane, không chiếm cell như Defender |
+| Battlefield / Grid | Quản lý 5×10 cells, occupancy của Defender và 5 Lanes | Enemy di chuyển liên tục theo Lane, không chiếm cell như Defender |
 | Entity Lifecycle | Tạo, cập nhật, loại bỏ Defender/Enemy và dọn occupancy | Stats và targeting đọc từ definitions |
 | Placement | Kiểm tra cell hợp lệ và điều kiện triệu hồi | Triệu hồi tiêu Energy; không tự thêm điều kiện |
 | Resource | Energy/Items, Crystal/Items, Wave/Pending Rewards, Enemy rewards, spending | Values/caps/lifetimes đã Confirmed theo Gameplay Mechanics; Ability commit TBD |
 | Combat / Targeting | Chọn mục tiêu, tấn công, HP, damage, death và status effects | Enemy behaviors theo từng definition; chi tiết TBD |
-| Fusion | Validate approved Recipe data, consume inputs, create output | Không Tier ceiling; initial bảy Recipes; 0 cost, mọi Lane/distance, Target Cell/full HP/no statuses/attack-ready |
-| Special Ability | Kích hoạt Ability riêng của từng Defender và áp dụng hiệu ứng | 12 required Ability definitions (11 existing IDs + Steel Guardian `iron_bastion` (effects TBD)); costs/effects/commit timing TBD |
+| Fusion | Validate approved Recipe data, consume inputs, create output | Không Tier ceiling; 15 Recipes chiến đấu + `fusion_master_trader`; 0 cost, mọi Lane/distance, Target Cell/full HP/no statuses/attack-ready |
+| Special Ability | Kích hoạt Ability riêng của từng Defender và áp dụng hiệu ứng | 20 Ability definitions chiến đấu (Confirmed v2.2) + `emerald_harvest`, `grand_caravan` (PGD-03); chi phí `1` Power Crystal, `0s` cooldown theo `ABILITY_CATALOG.md` |
 | Wave / Spawning | Đọc Wave Config, spawn Enemy, theo dõi tiến độ 5 Waves | Wave composition/timing TBD |
 | Victory / Defeat | Phát hiện thắng/thua và kết thúc simulation | Defeat ngay khi Enemy vượt base; Victory sau 5 Waves và hết Enemy |
 
@@ -103,7 +105,7 @@ Chi tiết cooldown/validation và rollback: theo Gameplay Mechanics, phần ch�
 ### 7.2. Fusion Defender
 
 1. Người chơi kéo **Source** lên **Target**.
-2. Kiểm tra hai Defender tồn tại, hợp lệ, Tier/IDs khớp Recipe được phê duyệt, enabled và đã unlock; không hardcode Tier ceiling. Initial content chỉ bảy Tier-1 + Tier-1 → Tier-2 Recipes; input order-independent. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
+2. Kiểm tra hai Defender tồn tại, hợp lệ, Tier/IDs khớp Recipe được phê duyệt, enabled và đã unlock; không hardcode Tier ceiling. Content hiện tại gồm các Tier-1 + Tier-1 → Tier-2 Recipes đã duyệt (15 pairwise + `fusion_master_trader`); input order-independent. Initial Base Defenders: Iron Golem/Skeleton; initial Recipes: Skeleton Sniper/Steel Guardian — Confirmed.
 3. **Không** kiểm tra hoặc trừ Energy/Power Crystal; **không** giới hạn khoảng cách hoặc Lane.
 4. Khi thành công, tiêu thụ Source và Target, tạo Output Tier theo Recipe tại **Target Cell**, Source Cell thành trống. Bảy Recipe ban đầu cho Tier-2 outputs.
 5. Cập nhật Grid, Entities và UI; nếu không hợp lệ, không tiêu thụ hai Defender.

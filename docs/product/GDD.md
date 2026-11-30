@@ -20,6 +20,8 @@
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
+
 ## 1. Game Overview
 
 ### 1.1. Game Concept
@@ -31,7 +33,7 @@ Người chơi xây dựng hệ thống phòng thủ bằng cách triệu hồi 
 Điểm khác biệt cốt lõi của trò chơi là **Fusion System**: người chơi không chỉ bố trí Defender mà còn phải suy nghĩ về cách kết hợp chúng để tạo ra chiến thuật phù hợp với từng tình huống.
 
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed:** Main Menu, Level Selection, Settings, Achievements và Defender Collection; basic in-game instructions, không cần interactive tutorial.
 
@@ -140,9 +142,9 @@ Vòng lặp gameplay chính:
 
 ### 4.1. Battlefield Layout
 
-Chiến trường sử dụng góc nhìn Side-view với Grid gồm 5 hàng và 9 cột.
+Chiến trường sử dụng góc nhìn Side-view với Grid gồm 5 hàng và 10 cột.
 
-- Tổng số ô: 45.
+- Tổng số ô: 50.
 - Defender được đặt trên các ô Grid.
 - Enemy xuất hiện từ phía bên phải.
 - Enemy di chuyển từ phải sang trái.
@@ -265,7 +267,7 @@ HP, Damage, Move Speed, targeting và behavior vẫn TBD.
 
 Fusion là cơ chế kết hợp hai Defender theo Recipe data-driven, hỗ trợ same-type và cross-type.
 
-**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu chỉ phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2; Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
+**Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP ban đầu phê duyệt 7 Recipe Tier-1 + Tier-1 → Tier-2 (mở rộng lên 15 Recipe ngày 23/11/2026, cộng `fusion_master_trader` theo PGD-03); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.
 
 ### 6.2. Fusion Rules
 
@@ -304,7 +306,7 @@ Ví dụ:
 
 ### 6.4. Initial Fusion Recipes
 
-**Confirmed — Product Design 03/11/2026 (thay thế danh mục 6 Recipe ngày 02/11/2026):** đúng 7 công thức dùng 5 Base Defenders, gồm 4 same-type và 3 cross-type.
+**Confirmed — Product Design 03/11/2026 (thay thế danh mục 6 Recipe ngày 02/11/2026):** đúng 7 công thức dùng 5 Base Defenders, gồm 4 same-type và 3 cross-type. **Cập nhật 23/11/2026:** Owner mở rộng lên toàn bộ 15 công thức pairwise (5 same-type + 10 cross-type) — xem `FUSION_RECIPES.md`; PGD-03 (27/11/2026) thêm `fusion_master_trader` (`villager + villager`).
 
 | Input A | Input B | Fusion Result |
 | --- | --- | --- |
@@ -438,7 +440,7 @@ MVP dự kiến có 5 Wave trong một Level.
 
 ### 10.1. Game Mode
 
-**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+**Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 
 **Confirmed — Product Design 03/11/2026:** Iron Golem và Skeleton mở từ đầu; Snow Golem mở sau First Grassland Victory; Wolf sau 50 Enemy kills tích lũy qua các trận Victory; Blaze sau 5 Grassland Victories tích lũy. Replay Victory được cộng tiến độ, Defeat không cộng; unlock vĩnh viễn, không cấp reward trùng. Recipe mở từ đầu: Skeleton Sniper và Steel Guardian. Ice Golem mở khi Snow Golem unlock; Frost Guardian khi Iron Golem và Snow Golem unlock; Alpha Wolf khi Wolf unlock; Inferno Archer khi Blaze và Skeleton unlock; Flame Fang khi Blaze và Wolf unlock. Fusion optional cho Grassland Victory: có thể thắng bằng Base Defenders, không thêm Fusion count vào điều kiện thắng. UI/tracking implementation vẫn TBD.
 
@@ -452,7 +454,7 @@ MVP dự kiến có 5 Wave trong một Level.
 | Level Count | 1 |
 | Wave Count | 5 |
 | Game Mode | Single-player |
-| Battlefield | 5 × 9 Grid |
+| Battlefield | 5 × 10 Grid |
 
 ### 10.3. Level Completion
 
@@ -560,13 +562,13 @@ Phiên bản MVP tập trung vào:
 - Một biome Grassland.
 - Một Level.
 - Năm Wave.
-- Grid 5 × 9.
+- Grid 5 × 10.
 - Năm Defender cơ bản.
 - Bốn Enemy cơ bản.
 - Fusion cùng loại và khác loại.
-- Bảy Fusion Recipes và bảy Tier-2 Fusion Defenders, theo mục 6.4.
-- Nội dung ban đầu chỉ bảy Recipe Tier-2; engine không có Tier ceiling cố định.
-- 12 required Special Ability definitions (11 existing draft IDs + Steel Guardian `iron_bastion` (effects TBD)) cho các Defender và Fusion Defender được đưa vào MVP.
+- 15 Fusion Recipes và 15 Tier-2 Fusion Defenders chiến đấu (mở rộng từ 7 ngày 23/11/2026), cộng `master_trader` theo PGD-03; xem `FUSION_RECIPES.md`.
+- Nội dung hiện tại gồm các Recipe Tier-2 đã duyệt (15 pairwise + `fusion_master_trader`); engine không có Tier ceiling cố định.
+- 20 Special Ability definitions chiến đấu (`ABILITY_CATALOG.md` Confirmed v2.2) + `emerald_harvest`, `grand_caravan` (PGD-03) cho các Defender và Fusion Defender được đưa vào MVP.
 - Energy System.
 - Wave System.
 - Combat System.

@@ -38,13 +38,13 @@ Giúp AI Agent triển khai MVP nhất quán với tài liệu repository đã p
 
 ## 5. Gameplay Rules không được làm sai
 
-- Battlefield 5 Rows × 9 Columns; Enemy di chuyển từ phải sang trái theo Lane.
-- MVP gồm 5 Base Defenders, 4 Enemies, 7 Fusion Recipes, 7 Fusion Defenders, 12 required Special Abilities (11 existing draft IDs; Steel Guardian `iron_bastion`), một Grassland Level và 5 Waves.
-- Fusion: kéo Source lên Target, order-independent, 0 cost, mọi Lane/distance, Target Cell/Source trống. Output 100% own Max HP, không inherited statuses, attack-ready; engine không fixed Tier ceiling, chỉ bảy approved initial Recipes.
+- Battlefield 5 Rows × 10 Columns; Enemy di chuyển từ phải sang trái theo Lane.
+- MVP gồm 5 Base Defenders chiến đấu, 4 Enemies, 15 Fusion Recipes, 15 Fusion Defenders, 20 Special Abilities (Confirmed v2.2); PGD-03 (2026-11-27) bổ sung Economy: `villager` (Base), `master_trader` (Tier-2, recipe thứ 16), `emerald_harvest` và `grand_caravan`; dữ liệu runtime hiện có 6 Base / 16 Fusion / 16 Recipes / 22 Abilities. Hệ thống nhiều màn Campaign và `/editor` theo PGD-04 (2026-11-28); màn Grassland là level đầu tiên.
+- Fusion: kéo Source lên Target, order-independent, 0 cost, mọi Lane/distance, Target Cell/Source trống. Output 100% own Max HP, không inherited statuses, attack-ready; engine không fixed Tier ceiling, chỉ các Recipe đã duyệt (15 pairwise + `fusion_master_trader`).
 - Energy dùng Summon; Power Crystal dùng Special Abilities.
 - Pause đóng băng simulation và gameplay timers.
 - Enemy breach tạo Defeat; Victory khi hoàn tất 5 Waves và hết Enemy. Terminal result cùng tick theo Event Queue insertion sequence; không blanket Defeat priority.
-- **Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 9, beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
+- **Confirmed — 03/11/2026:** Functional MVP cho internal testing trên Desktop Web (PC/laptop), chạy Local only; single-player Campaign Grassland duy nhất, 5 Waves, Grid 5 × 10 (điều chỉnh 28/11/2026 từ 5 × 9), beginner-friendly và English-only UI/instructions/messages. Không yêu cầu Mobile/Tablet, Endless, Survival, Sandbox/Test mode hoặc online Preview/Staging/Production.
 - **Confirmed:** Main Menu, Level Selection, Settings, Achievements và Defender Collection; basic in-game instructions, không cần interactive tutorial.
 - **Confirmed:** Save & Resume trận đang chơi sau browser reload/close; persistent unlock progression giữa các trận là dữ liệu riêng. Cơ chế lưu, schema snapshot, thời điểm ghi và implementation cụ thể vẫn TBD.
 - **Confirmed — Product Design 03/11/2026:** Iron Golem và Skeleton mở từ đầu; Snow Golem mở sau First Grassland Victory; Wolf sau 50 Enemy kills tích lũy qua các trận Victory; Blaze sau 5 Grassland Victories tích lũy. Replay Victory được cộng tiến độ, Defeat không cộng; unlock vĩnh viễn, không cấp reward trùng. Recipe mở từ đầu: Skeleton Sniper và Steel Guardian. Ice Golem mở khi Snow Golem unlock; Frost Guardian khi Iron Golem và Snow Golem unlock; Alpha Wolf khi Wolf unlock; Inferno Archer khi Blaze và Skeleton unlock; Flame Fang khi Blaze và Wolf unlock. Fusion optional cho Grassland Victory: có thể thắng bằng Base Defenders, không thêm Fusion count vào điều kiện thắng. UI/tracking implementation vẫn TBD.

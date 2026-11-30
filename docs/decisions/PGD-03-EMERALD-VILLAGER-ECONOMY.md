@@ -7,6 +7,9 @@
 > [!IMPORTANT]
 > Toàn bộ 6 quyết định kinh tế (`D1–D6`) và bộ thông số khởi điểm cho **Village Supply Chest**, **Villager**, **Master Trader**, **Emerald Harvest** và **Grand Caravan** trong tài liệu này đã được Chủ dự án **xác nhận (`Confirmed — 2026-11-27`)**, sẵn sàng triển khai theo [T-14 Plan](../development/T-14-EMERALD-VILLAGER-ECONOMY-PLAN.md). Các thông số số học vẫn có thể tiếp tục tinh chỉnh cân bằng trong `/playtest` ở bước playtest sau triển khai.
 
+> [!NOTE]
+> **Cân bằng sau playtest (Owner xác nhận 2026-11-30):** dữ liệu trong `packages/game-data` đã được tinh chỉnh so với các thông số khởi điểm bên dưới. Giá trị hiện hành: Village Supply Chest `+50 Emerald / 10s` (ban đầu `+25`); Villager `100 HP`, mỗi chu kỳ `1 × 50 = 50 Emerald / 8s` (ban đầu `150 HP`, `25 Emerald`); `emerald_harvest` `+200 Emerald` (`4` item, ban đầu `+150`/`6` item); Master Trader `300 HP`, `2 × 25 = 50 Emerald / 8s` và `grand_caravan` `+250 Emerald` (`10` item) giữ nguyên; Emerald khởi đầu `100`; Fusion Glove cooldown `10s`. Các bảng bên dưới giữ nguyên làm hồ sơ quyết định ban đầu; số liệu hiện hành xem `docs/game-design/GAME_BALANCING.md` §7.1.
+
 ---
 
 ## 1. Bối cảnh & Mục tiêu

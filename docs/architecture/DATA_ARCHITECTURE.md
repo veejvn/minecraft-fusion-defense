@@ -5,6 +5,8 @@
 
 **Current authority:** [Repository Documentation Policy](../DOCUMENTATION_POLICY.md). The 2026-11-03 Notion baseline is archival; confirmed decisions preserved in current repository documents remain valid. Draft/Proposed/Prototype/TBD remain unapproved.
 
+**Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
+
 ## 1. Mục tiêu
 
 Xác định các nhóm Game Data, ranh giới giữa dữ liệu tĩnh và trạng thái runtime, cách tham chiếu bằng ID và nguyên tắc validation. Không tự điền thông số cân bằng còn TBD.
@@ -28,11 +30,11 @@ Xác định các nhóm Game Data, ranh giới giữa dữ liệu tĩnh và tr�
 | Enemy Definition | Enemy identity, stats, behavior, reward reference | Entity Catalog, Game Balancing |
 | Fusion Recipe | Hai input Defender IDs và output Defender ID | Fusion Recipes |
 | Ability Definition | Ability ID, owner, effect parameters, Power Crystal cost/cooldown | Ability Catalog |
-| Level Definition | Grassland, Grid 5×9, resource settings, wave references | Level Design |
+| Level Definition | Grassland, Grid 5×10, resource settings, wave references | Level Design |
 | Wave Definition | 5 Waves, spawn entries, timing, rewards | Level Design |
 | Resource Configuration | Energy generation/items, Power Crystal items/rewards, caps | Gameplay Mechanics, Game Balancing |
 
-MVP có 5 Base Defenders, 7 Fusion Defenders, 4 Enemy Types, 7 Recipes và 12 required Ability definitions (11 existing draft IDs + Steel Guardian `iron_bastion`). Không tự mở rộng các danh mục này.
+MVP có 5 Base Defenders chiến đấu, 15 Tier-2 Fusion Defenders, 4 Enemy Types, 15 Recipes và 20 Ability definitions (Confirmed v2.2); PGD-03 (2026-11-27) bổ sung Economy: `villager` (Base), `master_trader` (Tier-2, recipe thứ 16), `emerald_harvest` và `grand_caravan`; dữ liệu runtime hiện có 6 Base / 16 Fusion / 16 Recipes / 22 Abilities. Không tự mở rộng các danh mục này.
 
 **Confirmed — [PGD-01](../decisions/PGD-01-STEEL-GUARDIAN.md):** Steel Guardian (`steel_guardian`, Iron Golem + Iron Golem, Tier 2) uses recipe `fusion_steel_guardian` and Ability `iron_bastion` (Iron Bastion). Crowd Control Guardian and Crushing Strike are confirmed design identities; executable effects, stats, cost and cooldown remain TBD. The other 11 Ability IDs retain Draft status. Unlock mapping đọc theo Fusion Recipes; replay Victory cộng tiến độ, Fusion không là Victory prerequisite.
 
@@ -61,7 +63,7 @@ Fusion Recipe
 ```
 
 - Recipe matching **không phụ thuộc thứ tự** input.
-- Initial content chỉ bảy approved Tier-1 + Tier-1 → Tier-2 Recipes. Engine không có Tier ceiling, chỉ validate Recipe được duyệt; không tự tạo higher-tier content.
+- Content hiện tại chỉ gồm các Tier-1 + Tier-1 → Tier-2 Recipes đã duyệt (15 pairwise + `fusion_master_trader`). Engine không có Tier ceiling, chỉ validate Recipe được duyệt; không tự tạo higher-tier content.
 - Fusion không tiêu Energy hoặc Power Crystal; Source và Target không bị giới hạn Lane/khoảng cách.
 - Output xuất hiện tại Target Cell; Source Cell trống.
 - Không thêm trường `fusionEnergyCost` bắt buộc hoặc điều kiện cùng Lane/adjacent.
@@ -95,7 +97,7 @@ Ví dụ JSON, số Prototype và `null` minh họa trong tài liệu thiết k�
 - Bảy Recipe initial content có input Tier-1/output Tier-2 hợp lệ. Engine không dùng hard Tier ceiling, có thể đọc future approved Recipes qua dữ liệu.
 - Ability owner tham chiếu Defender hợp lệ.
 - Wave chỉ tham chiếu Enemy trong danh mục MVP.
-- Level MVP có 5 Waves và Grid 5×9.
+- Level MVP có 5 Waves và Grid 5×10.
 - Dữ liệu thiếu hoặc chưa được phê duyệt được báo rõ; không im lặng gán giá trị.
 
 Các test cụ thể và cách xử lý trường hợp không hợp lệ thuộc `TESTING_STRATEGY.md`.
