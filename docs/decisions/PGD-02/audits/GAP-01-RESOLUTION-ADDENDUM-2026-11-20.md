@@ -29,7 +29,7 @@ The Owner explicitly selected **B — First Resolved Terminal Event Wins**. When
 ## Evidence and precedence
 
 1. **Current Owner confirmation (primary evidence for the new rule):** [Owner Decision](../owner-decisions/G07-TERMINAL-PRIORITY-OWNER-2026-11-20.md), quoting the explicit user confirmation beginning `PGD-02.G07.TERMINAL-PRIORITY B. Tôi xác nhận đây là quyết định Owner mới...`.
-2. **Repository baseline corroboration:** [GDD](../../../product/GDD.md), [Gameplay Mechanics](../../../product/GAMEPLAY_MECHANICS.md), [Game Engine Architecture](../../../architecture/GAME_ENGINE_ARCHITECTURE.md), and [Documentation Status](../../../DOCUMENTATION_STATUS.md) record first-resolved terminal behavior.
+2. **Repository baseline corroboration:** [GDD](../../../product/GDD.md), [Gameplay Mechanics](../../../product/GAMEPLAY_MECHANICS.md), [Game Engine Architecture](../../../architecture/GAME_ENGINE_ARCHITECTURE.md), and Documentation Status (`DOCUMENTATION_STATUS.md`, không có trong repository) record first-resolved terminal behavior.
 3. **Earlier audit record:** [G01–G08 source trace](G01-G08-SOURCE-TRACE-2026-11-20.md) and [GAP Register](GAP_REGISTER.md) describe the earlier PENDING EVIDENCE state and must be read **as of their creation**, not as the latest gameplay-rule disposition.
 4. **Historical discrepancy:** [G07 system summary](../systems/G07.md) contains the older Defeat Priority report; its original approval remains unavailable.
 

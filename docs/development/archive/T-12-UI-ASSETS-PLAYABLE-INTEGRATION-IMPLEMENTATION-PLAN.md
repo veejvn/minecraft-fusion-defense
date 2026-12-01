@@ -1,9 +1,11 @@
-**Repository path:** `docs/development/T-12-UI-ASSETS-PLAYABLE-INTEGRATION-IMPLEMENTATION-PLAN.md`  
+**Repository path:** `docs/development/archive/T-12-UI-ASSETS-PLAYABLE-INTEGRATION-IMPLEMENTATION-PLAN.md`  
+
+> **Lưu ý (2026-12-01):** Lưới chiến trường hiện hành là 5 Rows × 10 Columns (điều chỉnh 2026-11-28). Các số `5×9` trong tài liệu kế hoạch lịch sử này là bối cảnh tại thời điểm triển khai, không phải cấu hình hiện hành.
 **Project:** Minecraft Fusion Defense  
 **Task:** `T-12` — UI, Assets & Playable Integration (Main Menu, Level Selection, Settings, Defender Collection, Achievements, Save/Resume Continue Flow, Pixel-Art Assets & 5×9 Grassland Battlefield Integration)  
 **Status:** Approved v1.0 — Owner confirmed `D-86`–`D-95` = Phương án A, all 47 PNG assets verified, and full 15 Fusion Recipes / 20 Special Abilities (`ABILITY_CATALOG.md v2.2`) approved (`2026-11-23`)  
 **Date:** `2026-11-23`  
-**Authority:** [Documentation Policy](../DOCUMENTATION_POLICY.md), [Roadmap §2 & §3A](../product/ROADMAP.md), [MVP Scope](../product/MVP_SCOPE.md), [GDD §11–§15](../game-design/GDD.md), [Gameplay Mechanics](../game-design/GAMEPLAY_MECHANICS.md), [Entity Catalog](../game-design/ENTITY_CATALOG.md), [Fusion Recipes v2.0](../game-design/FUSION_RECIPES.md), [Ability Catalog v2.2](../game-design/ABILITY_CATALOG.md), [Asset Guidelines](../assets/ASSET_GUIDELINES.md), [Sprite Guidelines](../assets/SPRITE_GUIDELINES.md), [T-11 Save/Resume & Progression Plan](T-11-SAVE-RESUME-PROGRESSION-IMPLEMENTATION-PLAN.md).
+**Authority:** [Documentation Policy](../../DOCUMENTATION_POLICY.md), [Roadmap §2 & §3A](../../product/ROADMAP.md), [MVP Scope](../../product/MVP_SCOPE.md), [GDD §11–§15](../../product/GDD.md), [Gameplay Mechanics](../../product/GAMEPLAY_MECHANICS.md), [Entity Catalog](../../game-design/ENTITY_CATALOG.md), [Fusion Recipes v2.0](../../game-design/FUSION_RECIPES.md), [Ability Catalog v2.2](../../game-design/ABILITY_CATALOG.md), [Asset Guidelines](../../assets/ASSET_GUIDELINES.md), [Sprite Guidelines](../../assets/SPRITE_GUIDELINES.md), [T-11 Save/Resume & Progression Plan](T-11-SAVE-RESUME-PROGRESSION-IMPLEMENTATION-PLAN.md).
 
 ---
 

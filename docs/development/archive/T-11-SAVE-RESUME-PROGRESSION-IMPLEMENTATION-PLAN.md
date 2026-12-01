@@ -1,5 +1,7 @@
 # T-11 Save & Resume, Persistent Progression Implementation Plan
 
+> **Lưu ý (2026-12-01):** Lưới chiến trường hiện hành là 5 Rows × 10 Columns (điều chỉnh 2026-11-28). Các số `5×9` trong tài liệu kế hoạch lịch sử này là bối cảnh tại thời điểm triển khai, không phải cấu hình hiện hành.
+
 Status: APPROVED v1.0 — OWNER DECISIONS D-76–D-85 CONFIRMED (OPTION A); READY FOR IMPLEMENTATION
 Last Updated: 2026-11-23
 Roadmapped Task: `T-11` — Save & Resume, progression (`docs/product/ROADMAP.md` §3A)

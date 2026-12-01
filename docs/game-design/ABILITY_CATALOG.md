@@ -7,7 +7,7 @@
 
 ## 1. Mục đích
 
-Tài liệu định nghĩa danh mục **20 Special Abilities chiến đấu đã xác nhận của MVP** (5 Base Defenders + 15 Fusion Defenders, bao gồm Steel Guardian `iron_bastion`); PGD-03 (2026-11-27) bổ sung 2 Ability kinh tế `emerald_harvest` (Villager) và `grand_caravan` (Master Trader), cùng chi phí `1` Power Crystal / `0s` cooldown, `requiresTarget: false`, quy tắc kích hoạt, hiệu ứng, cấu trúc dữ liệu `AbilityDefinition`, mã từ chối chuẩn, tình huống đặc biệt và tiêu chí nghiệm thu cho MVP. Cần đọc cùng [GDD.md](../product/GDD.md), [GAMEPLAY_MECHANICS.md](../product/GAMEPLAY_MECHANICS.md), [ENTITY_CATALOG.md](ENTITY_CATALOG.md), [FUSION_RECIPES.md](FUSION_RECIPES.md) và [T-10 Implementation Plan](../development/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md).
+Tài liệu định nghĩa danh mục **20 Special Abilities chiến đấu đã xác nhận của MVP** (5 Base Defenders + 15 Fusion Defenders, bao gồm Steel Guardian `iron_bastion`); PGD-03 (2026-11-27) bổ sung 2 Ability kinh tế `emerald_harvest` (Villager) và `grand_caravan` (Master Trader), cùng chi phí `1` Power Crystal / `0s` cooldown, `requiresTarget: false`, quy tắc kích hoạt, hiệu ứng, cấu trúc dữ liệu `AbilityDefinition`, mã từ chối chuẩn, tình huống đặc biệt và tiêu chí nghiệm thu cho MVP. Cần đọc cùng [GDD.md](../product/GDD.md), [GAMEPLAY_MECHANICS.md](../product/GAMEPLAY_MECHANICS.md), [ENTITY_CATALOG.md](ENTITY_CATALOG.md), [FUSION_RECIPES.md](FUSION_RECIPES.md) và [T-10 Implementation Plan](../development/archive/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md).
 
 **Nhãn quyết định:** **Confirmed** = đã được Owner xác nhận (`2026-11-21`); **TBD** = chưa quyết định (chỉ còn các mục trình diễn UI/VFX/Audio thuộc phạm vi `T-12`). Các chỉ số gốc (`baseMaxHp`, `baseAttackDamage`, `armor`, `fireResistancePct`, `freezeImmune`) thuộc `ENTITY_CATALOG.md` / `GAME_BALANCING.md` và có thể được Owner tinh chỉnh sau đợt chơi thử thực nghiệm.
 
@@ -338,7 +338,7 @@ Ví dụ JSON chuẩn hóa cho `glacial_fortress` theo đúng thông số G09 đ
 - [FUSION_RECIPES.md](FUSION_RECIPES.md)
 - [GAME_BALANCING.md](GAME_BALANCING.md)
 - [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md)
-- [T-10 Implementation Plan](../development/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md)
+- [T-10 Implementation Plan](../development/archive/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md)
 - [T-10 Acceptance Report](../reports/T-10-FINAL-ACCEPTANCE.md)
 
 ---

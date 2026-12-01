@@ -3,7 +3,7 @@
 ## Repository references
 
 - [Documentation Policy](../../DOCUMENTATION_POLICY.md)
-- [Documentation Status](../../DOCUMENTATION_STATUS.md)
+- Documentation Status (`DOCUMENTATION_STATUS.md`, không có trong repository)
 - [GDD](../../product/GDD.md)
 - [Gameplay Mechanics](../../product/GAMEPLAY_MECHANICS.md)
 - [Game Engine Architecture](../../architecture/GAME_ENGINE_ARCHITECTURE.md)

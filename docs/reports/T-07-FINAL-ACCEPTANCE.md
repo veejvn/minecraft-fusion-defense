@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-Technical review against [T-07 Plan v1.0](../development/T-07-ENEMY-MOVEMENT-COMBAT-TARGETING-IMPLEMENTATION-PLAN.md), local checks, and remote GitHub Actions CI run `44877738893` confirm that commit `7b7c37d` implements all **14 Owner-approved decisions (D-25–D-38 = A)** and passes all **20 acceptance gates (AC-01–AC-20)** within the headless test-fixture boundary.
+Technical review against [T-07 Plan v1.0](../development/archive/T-07-ENEMY-MOVEMENT-COMBAT-TARGETING-IMPLEMENTATION-PLAN.md), local checks, and remote GitHub Actions CI run `44877738893` confirm that commit `7b7c37d` implements all **14 Owner-approved decisions (D-25–D-38 = A)** and passes all **20 acceptance gates (AC-01–AC-20)** within the headless test-fixture boundary.
 
 Because production combat values (HP, Damage, Attack Speed, Attack Range, Move Speed, per-Enemy interaction behavior, per-Defender targeting strategy, `spawnOffsetX`, status-effect stacking, and `SPECIAL` / `HIGHEST_THREAT` semantics) remain **TBD**, runtime validation fails closed on missing or unsupported fields and tests use explicit test-only fixtures in `battle-combat.test.ts`. No production balance defaults were invented.
 

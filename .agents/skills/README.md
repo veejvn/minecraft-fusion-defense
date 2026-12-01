@@ -60,7 +60,7 @@ When source provenance is still pending, implement only sufficiently specified a
 
 ## 4. T-04 Core Simulation skill selection
 
-For `docs/development/T-04-CORE-SIMULATION-IMPLEMENTATION-PLAN.md`:
+For `docs/development/archive/T-04-CORE-SIMULATION-IMPLEMENTATION-PLAN.md`:
 
 **Read/apply as relevant:** `minecraft-gameplay-testing`, `phaser-core`, `performance-optimization`, and `minecraft-gameplay-rules` for cross-system invariants. `save-systems` may inform snapshot interfaces, but **full checkpoint storage/recovery is outside T-04**. `tower-defense` is optional architecture background; it must not introduce gameplay.
 

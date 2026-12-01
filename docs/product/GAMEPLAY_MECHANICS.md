@@ -16,6 +16,8 @@
 
 **Cập nhật hậu baseline (đồng bộ 2026-11-30):** Lưới chiến trường là 5 × 10 (2026-11-28); nội dung chiến đấu là 15 Fusion Recipes / 20 Special Abilities (2026-11-23); [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) (2026-11-27) đổi tài nguyên triệu hồi từ Energy sang Emerald và thêm Villager / Master Trader / Village Supply Chest; [PGD-04](../decisions/PGD-04-LEVEL-EDITOR-MULTI-LEVEL.md) (2026-11-28) thêm Dev Stage Studio (`/editor`) và Multi-Level Campaign. Các đoạn bên dưới còn dùng từ "Energy" hoặc số liệu baseline cũ được thay thế bởi các quyết định trên; thông số kinh tế cụ thể xem PGD-03 và `packages/game-data`.
 
+**Vai trò tài liệu:** Tài liệu này là nguồn chi tiết cho luật gameplay (Grid, Summon, Energy, Power Crystal, Enemy, Combat, Fusion, Wave, State). Tổng quan và phạm vi xem [GDD](GDD.md). Khi hai tài liệu mâu thuẫn, báo cáo cho Owner để quyết định; không tự chọn bên nào.
+
 ## 1. Overview
 
 ### 1.1. Purpose

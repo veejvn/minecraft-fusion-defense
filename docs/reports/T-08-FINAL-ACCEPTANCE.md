@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-Technical implementation and independent read-only audit against [T-08 Plan v1.0](../development/T-08-FUSION-MECHANICS-IMPLEMENTATION-PLAN.md) confirm that the T-08 changes implement all **10 Owner-approved technical decisions (`D-39`–`D-48 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
+Technical implementation and independent read-only audit against [T-08 Plan v1.0](../development/archive/T-08-FUSION-MECHANICS-IMPLEMENTATION-PLAN.md) confirm that the T-08 changes implement all **10 Owner-approved technical decisions (`D-39`–`D-48 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
 
 Because production combat values for the 7 Tier-2 Fusion Defenders (HP, Damage, Attack Speed, Attack Range, Targeting Strategy, Attack Rules) and UI/animation/cooldown details remain **TBD**, runtime validation fails closed on missing or mismatched session inputs and tests use explicitly labeled test-only fixtures in `battle-fusion.test.ts`. No production balance defaults were invented.
 

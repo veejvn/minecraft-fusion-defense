@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-The Owner accepted T-06 technically across all **26 acceptance gates (AC-01–AC-26)** on 2026-11-21 after source review against [T-06 Plan v1.0 & Readiness Review v1.1](../development/T-06-SUMMON-PLACEMENT-RESOURCES-IMPLEMENTATION-PLAN.md), local execution of all unit tests / typecheck / production build, and remote CI verification of `147e8bd`. The implementation satisfies all **21 Owner-approved technical decisions (D-04–D-24)** within the approved test-fixture boundary.
+The Owner accepted T-06 technically across all **26 acceptance gates (AC-01–AC-26)** on 2026-11-21 after source review against [T-06 Plan v1.0 & Readiness Review v1.1](../development/archive/T-06-SUMMON-PLACEMENT-RESOURCES-IMPLEMENTATION-PLAN.md), local execution of all unit tests / typecheck / production build, and remote CI verification of `147e8bd`. The implementation satisfies all **21 Owner-approved technical decisions (D-04–D-24)** within the approved test-fixture boundary.
 
 Because production game values (Base Defender summon costs/cooldowns, Energy Item spawn rate/amount/distribution, Wave 1–5 Crystal rewards) remain **TBD**, runtime validation fails closed on missing inputs and uses explicit test-only fixtures in `battle-resources.test.ts`. No production defaults were invented.
 
@@ -79,4 +79,4 @@ Local checks executed on 2026-11-21 after adding the acceptance regression tests
 
 1. **Test-fixture boundary for partial `claim`:** Because T-06 does not yet include an Ability Crystal-spending command, `BattleRuntime` cannot reach `crystals < 5 && pending > 0` without a Crystal consumer; partial claim transfer (`crystals: 3, pending: 7` → `5/5`) is therefore tested directly on `claimPending(state, ...)` (`battle-resources.test.ts` L273–283), while `BattleRuntime.enqueue({ type: 'claim', ... })` is tested for paused, full-storage, and empty-pending paths.
 2. **Production data still TBD (as planned):** Base Defender summon costs/cooldowns (cooldown field is not yet part of `defenderDefinitionSchema` or `ResourceSessionInput`), Energy Item spawn rate/amount/interactive region/position distribution, and Wave 1–5 Crystal reward amounts remain unapproved and require Owner sign-off before production gameplay data assembly.
-3. **Final status:** **T-06 OWNER-ACCEPTED (TECHNICAL)**, **26/26 acceptance gates PASS**, [ROADMAP.md](../product/ROADMAP.md) and [T-06 Plan](../development/T-06-SUMMON-PLACEMENT-RESOURCES-IMPLEMENTATION-PLAN.md) updated accordingly. Downstream T-07–T-13 coding still requires separate Owner scope approval.
+3. **Final status:** **T-06 OWNER-ACCEPTED (TECHNICAL)**, **26/26 acceptance gates PASS**, [ROADMAP.md](../product/ROADMAP.md) and [T-06 Plan](../development/archive/T-06-SUMMON-PLACEMENT-RESOURCES-IMPLEMENTATION-PLAN.md) updated accordingly. Downstream T-07–T-13 coding still requires separate Owner scope approval.

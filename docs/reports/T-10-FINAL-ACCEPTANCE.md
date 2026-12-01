@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-Technical implementation and independent read-only audit against [T-10 Plan v1.0](../development/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md) confirm that the T-10 changes implement all **10 Owner-approved technical decisions (`D-59`–`D-68 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
+Technical implementation and independent read-only audit against [T-10 Plan v1.0](../development/archive/T-10-SPECIAL-ABILITIES-IMPLEMENTATION-PLAN.md) confirm that the T-10 changes implement all **10 Owner-approved technical decisions (`D-59`–`D-68 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
 
 Because production Ability costs, cooldowns, damage multipliers, durations, and numeric balance remain **Draft/TBD** in [Ability Catalog](../game-design/ABILITY_CATALOG.md) (and `PGD-02 G09` remains labeled `Confirmed — Source Pending Verification`), `packages/game/src/abilities/*` contains zero hardcoded production balance values and instead executes purely from validated `AbilitySessionInput` definitions. `@mfd/game-data` runtime validation and datasets remain untouched, and tests verify all 12 MVP Special Ability archetypes through explicitly labeled test-only fixtures in `battle-abilities.test.ts`.
 

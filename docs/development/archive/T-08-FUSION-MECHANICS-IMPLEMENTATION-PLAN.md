@@ -1,10 +1,12 @@
 # T-08 — Fusion Mechanics: Implementation Plan v1.0
 
+> **Lưu ý (2026-12-01):** Lưới chiến trường hiện hành là 5 Rows × 10 Columns (điều chỉnh 2026-11-28). Các số `5×9` trong tài liệu kế hoạch lịch sử này là bối cảnh tại thời điểm triển khai, không phải cấu hình hiện hành.
+
 **Project:** Minecraft Fusion Defense  
 **Status:** **IMPLEMENTED LOCALLY — 19/20 GATES LOCAL PASS, AC-20 REMOTE CI PENDING COMMIT & PUSH (D-39–D-48 = A; Fusion Defender Combat Stats Remain TBD)**  
-**Scope:** Headless `packages/game` data-driven Fusion session validation, order-independent recipe lookup, unlock/enabled validation, atomic Source + Target Defender replacement at Target cell, zero resource cost, and integration with T-05 Grid/Entity Registry, T-06 Resources and T-07 Combat State; see [T-08 Final Acceptance Report](../reports/T-08-FINAL-ACCEPTANCE.md).  
-**Dependency:** [T-05 acceptance](../reports/T-05-FINAL-ACCEPTANCE.md), [T-06 acceptance](../reports/T-06-FINAL-ACCEPTANCE.md), [T-07 acceptance](../reports/T-07-FINAL-ACCEPTANCE.md), T-04 simulation contracts.  
-**Authority:** [Documentation Policy](../DOCUMENTATION_POLICY.md); [Fusion Recipes](../game-design/FUSION_RECIPES.md); [Entity Catalog](../game-design/ENTITY_CATALOG.md) §2–§3; [Gameplay Mechanics](../product/GAMEPLAY_MECHANICS.md) §8, §14.3, §15; [Game Balancing](../game-design/GAME_BALANCING.md) §5; [PGD-01 Steel Guardian](../decisions/PGD-01-STEEL-GUARDIAN.md); PGD-02 G06/G07.
+**Scope:** Headless `packages/game` data-driven Fusion session validation, order-independent recipe lookup, unlock/enabled validation, atomic Source + Target Defender replacement at Target cell, zero resource cost, and integration with T-05 Grid/Entity Registry, T-06 Resources and T-07 Combat State; see [T-08 Final Acceptance Report](../../reports/T-08-FINAL-ACCEPTANCE.md).  
+**Dependency:** [T-05 acceptance](../../reports/T-05-FINAL-ACCEPTANCE.md), [T-06 acceptance](../../reports/T-06-FINAL-ACCEPTANCE.md), [T-07 acceptance](../../reports/T-07-FINAL-ACCEPTANCE.md), T-04 simulation contracts.  
+**Authority:** [Documentation Policy](../../DOCUMENTATION_POLICY.md); [Fusion Recipes](../../game-design/FUSION_RECIPES.md); [Entity Catalog](../../game-design/ENTITY_CATALOG.md) §2–§3; [Gameplay Mechanics](../../product/GAMEPLAY_MECHANICS.md) §8, §14.3, §15; [Game Balancing](../../game-design/GAME_BALANCING.md) §5; [PGD-01 Steel Guardian](../../decisions/PGD-01-STEEL-GUARDIAN.md); PGD-02 G06/G07.
 
 ## 1. Objective and scope
 
@@ -21,7 +23,7 @@ Extend the accepted T-05/T-06/T-07 headless runtime with deterministic, data-dri
 
 - **7 approved MVP recipes (4 same-type, 3 cross-type):**
   - `fusion_skeleton_sniper`: `skeleton` + `skeleton` → `skeleton_sniper`
-  - `fusion_steel_guardian`: `iron_golem` + `iron_golem` → `steel_guardian` ([PGD-01](../decisions/PGD-01-STEEL-GUARDIAN.md))
+  - `fusion_steel_guardian`: `iron_golem` + `iron_golem` → `steel_guardian` ([PGD-01](../../decisions/PGD-01-STEEL-GUARDIAN.md))
   - `fusion_ice_golem`: `snow_golem` + `snow_golem` → `ice_golem`
   - `fusion_frost_guardian`: `iron_golem` + `snow_golem` → `frost_guardian`
   - `fusion_flame_fang`: `blaze` + `wolf` → `flame_fang`
@@ -62,7 +64,7 @@ All **10 decisions D-39 through D-48** are approved as **Option A**:
 | **T-08.4 — Resource & Combat integration** | Zero Energy/Crystal check/deduction, 100% own Max HP, attack-ready cooldown reset, Enemy blocker/target interaction, Item preservation | Combat + resource integration tests |
 | **T-08.5 — Pause, Terminal, Concurrency & Rollback** | Pause/terminal rejection, competing same-tick `fuse` commands, transaction rollback, deterministic replay | Same-tick competition, rollback, replay, T-04/T-05/T-06/T-07 regression tests |
 
-## 5. Acceptance gates — 20 gates (19/20 local PASS, AC-20 remote CI pending commit & push — see [Acceptance Report](../reports/T-08-FINAL-ACCEPTANCE.md))
+## 5. Acceptance gates — 20 gates (19/20 local PASS, AC-20 remote CI pending commit & push — see [Acceptance Report](../../reports/T-08-FINAL-ACCEPTANCE.md))
 
 | Gate | Requirement |
 | --- | --- |

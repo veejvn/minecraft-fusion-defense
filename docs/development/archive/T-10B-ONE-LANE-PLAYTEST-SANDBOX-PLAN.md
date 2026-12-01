@@ -1,5 +1,7 @@
 # T-10B — One-Lane Ability & Balance Playtest Sandbox Implementation Plan
 
+> **Lưu ý (2026-12-01):** Lưới chiến trường hiện hành là 5 Rows × 10 Columns (điều chỉnh 2026-11-28). Các số `5×9` trong tài liệu kế hoạch lịch sử này là bối cảnh tại thời điểm triển khai, không phải cấu hình hiện hành.
+
 Status: APPROVED v1.0 — OWNER DECISIONS D-69–D-75 CONFIRMED (OPTION A); READY FOR IMPLEMENTATION
 Last Updated: 2026-11-21
 Related Tasks: `T-06`–`T-10` (Headless Gameplay Engine Complete), `ABILITY_CATALOG.md` (Confirmed v2.0), Pre-`GAME_BALANCING.md` / `T-12` Interactive Verification

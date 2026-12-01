@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-Technical implementation and independent read-only audit against [T-11 Plan v1.0](../development/T-11-SAVE-RESUME-PROGRESSION-IMPLEMENTATION-PLAN.md) confirm that the T-11 changes implement all **10 Owner-approved technical decisions (`D-76`–`D-85 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20**.
+Technical implementation and independent read-only audit against [T-11 Plan v1.0](../development/archive/T-11-SAVE-RESUME-PROGRESSION-IMPLEMENTATION-PLAN.md) confirm that the T-11 changes implement all **10 Owner-approved technical decisions (`D-76`–`D-85 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20**.
 
 Active-battle Save/Resume (`G02–G05`) and Persistent Progression (`ProgressionStore`) remain cleanly decoupled: reloading restores exact mid-Wave state (`tick`, `EventQueue`, `rng`, `crystals`, cooldowns, statuses, shields, paused cadences, projectiles), Victory/Defeat clears the active-battle save slot (`FR18`), and only Grassland `victory` outcomes accrue `totalVictories` and `totalVictoryKills` toward unlock milestones (`snow_golem`, `wolf`, `blaze`, and cascading Fusion recipes). `@mfd/game-data` and the production homepage `/` remain completely untouched, and `BattleRuntime` preserves 100% backward compatibility when `persistenceOptions` is omitted.
 

@@ -13,6 +13,8 @@
 
 ## 1. Purpose and scope
 
+> **Chi tiết từng Tier-2 Defender:** xem thư mục [`fusion/`](fusion/) — mỗi file `T2-*.md` mô tả một recipe Fusion đã Confirmed.
+
 Fusion combines two valid living Defender instances by dragging Source onto Target. Both inputs are consumed; Source cell is emptied and output occupies Target's original cell. Approved MVP content is all **fifteen Tier-2 recipes** (five same-type, ten cross-type) covering every pairwise combination of the 5 Base Defenders.
 
 **Confirmed:** engine Fusion data-driven không có Tier ceiling cố định. Nội dung MVP phê duyệt đầy đủ **15 Recipe Tier-1 + Tier-1 → Tier-2** (cập nhật 23/11/2026); Tier-2/cao hơn chỉ được làm input khi có Recipe tương lai được chủ dự án phê duyệt. Hiện không có nội dung Tier cao hơn được duyệt; không tự thêm Recipe hoặc Entity.

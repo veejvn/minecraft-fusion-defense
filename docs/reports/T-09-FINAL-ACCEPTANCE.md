@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-Technical implementation and independent read-only audit against [T-09 Plan v1.0](../development/T-09-GRASSLAND-WAVES-VICTORY-DEFEAT-IMPLEMENTATION-PLAN.md) confirm that the T-09 changes implement all **10 Owner-approved technical decisions (`D-49`–`D-58 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
+Technical implementation and independent read-only audit against [T-09 Plan v1.0](../development/archive/T-09-GRASSLAND-WAVES-VICTORY-DEFEAT-IMPLEMENTATION-PLAN.md) confirm that the T-09 changes implement all **10 Owner-approved technical decisions (`D-49`–`D-58 = A`)** and pass **AC-01–AC-19** plus the local checks of **AC-20** within the headless test-fixture boundary.
 
 Because production Wave 1–5 Enemy compositions, counts, allowed rows, delays/intervals, Wave Power Crystal reward amounts, and Entity combat stats remain **TBD**, runtime validation fails closed on `null`/missing/mismatched session inputs and tests use explicitly labeled test-only fixtures in `battle-waves.test.ts`. No production balance or Wave defaults were invented.
 

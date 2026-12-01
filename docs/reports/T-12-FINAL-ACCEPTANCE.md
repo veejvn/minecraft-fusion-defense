@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-All slices `T-12.1`–`T-12.6` of [T-12 Implementation Plan v1.0](../development/T-12-UI-ASSETS-PLAYABLE-INTEGRATION-IMPLEMENTATION-PLAN.md) have been implemented across `packages/game` and `apps/web`, incorporating the Owner-approved expansion to **15 Tier-2 Fusion Recipes / 20 Special Abilities (`ABILITY_CATALOG.md v2.2`)** and resolving all 4 live-playtest UX issues reported after initial playtesting (Base Defender summon cooldowns, Phaser↔React `onToolChange` sync, HUD-to-canvas pointer drag-and-drop with `64×64` ghost preview & summon ring pop, and `100dvh` single-viewport layout without scrolling).
+All slices `T-12.1`–`T-12.6` of [T-12 Implementation Plan v1.0](../development/archive/T-12-UI-ASSETS-PLAYABLE-INTEGRATION-IMPLEMENTATION-PLAN.md) have been implemented across `packages/game` and `apps/web`, incorporating the Owner-approved expansion to **15 Tier-2 Fusion Recipes / 20 Special Abilities (`ABILITY_CATALOG.md v2.2`)** and resolving all 4 live-playtest UX issues reported after initial playtesting (Base Defender summon cooldowns, Phaser↔React `onToolChange` sync, HUD-to-canvas pointer drag-and-drop with `64×64` ghost preview & summon ring pop, and `100dvh` single-viewport layout without scrolling).
 
 Zero breaking changes were made to `T-02` host lifecycle (`phaser-host.tsx` / `phaser-host.spec.cjs` `6/6` PASS) or `/playtest` (`T-10B`).
 
