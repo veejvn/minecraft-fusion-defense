@@ -2,7 +2,7 @@
 **Project:** Minecraft Fusion Defense  
 **Status:** Draft v1.0 — nội dung Confirmed kế thừa tài liệu dự án; lịch trình, thông số kỹ thuật và lựa chọn chưa duyệt giữ Proposed/TBD.
 
-**Documentation authority:** Markdown under [`docs/`](docs/DOCUMENTATION_POLICY.md) is the sole authoritative project documentation. See the [Entity](docs/game-design/ENTITY_CATALOG.md), [Fusion](docs/game-design/FUSION_RECIPES.md), [Ability](docs/game-design/ABILITY_CATALOG.md), [Villager Profession Defenders](docs/game-design/VILLAGER_PROFESSION_DEFENDERS.md) catalogs/design documents and [PGD-01](docs/decisions/PGD-01-STEEL-GUARDIAN.md). Historical Notion links are archival only.
+**Documentation authority:** Markdown under [`docs/`](docs/DOCUMENTATION_POLICY.md) is the sole authoritative project documentation. See the [Entity](docs/game-design/ENTITY_CATALOG.md), [Fusion](docs/game-design/FUSION_RECIPES.md), [Ability](docs/game-design/ABILITY_CATALOG.md) catalogs/design documents and [PGD-01](docs/decisions/PGD-01-STEEL-GUARDIAN.md). Historical Notion links are archival only.
 
 ## 1. Giới thiệu
 
@@ -60,7 +60,6 @@ Kiểm thử: `pnpm --filter @mfd/game test`, `pnpm --filter @mfd/game-data test
 - [Technical Architecture](docs/architecture/TECHNICAL_ARCHITECTURE.md)
 - [Development Workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Testing Strategy](docs/development/TESTING_STRATEGY.md)
-- [Villager Profession Defenders](docs/game-design/VILLAGER_PROFESSION_DEFENDERS.md) — thiết kế 13 Profession Defender; các mục Proposed/TBD chờ Owner duyệt.
 - [Documentation Policy](docs/DOCUMENTATION_POLICY.md)
 
 The repository `docs/` directory is authoritative. A historical `Synced` label does not imply Owner approval.

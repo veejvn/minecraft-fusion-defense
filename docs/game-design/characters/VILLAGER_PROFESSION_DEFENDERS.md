@@ -4,7 +4,7 @@
 **Document status:** Design Draft — phần được Owner xác nhận được đánh dấu `Confirmed`; mọi đề xuất/chưa có quyết định được đánh dấu `Proposed` hoặc `TBD`.  
 **Scope:** Ý tưởng mở rộng hệ thống Villager Profession thành các Defender chiến đấu/hỗ trợ chiến đấu. Đây là tài liệu thiết kế nội dung tương lai, không tự động mở rộng roster MVP hiện hành.
 
-**Documentation authority:** [Documentation Policy](../DOCUMENTATION_POLICY.md). Việc ghi một quyết định vào tài liệu không biến các mục Proposed/TBD thành quyết định đã duyệt.
+**Documentation authority:** [Documentation Policy](../../DOCUMENTATION_POLICY.md). Việc ghi một quyết định vào tài liệu không biến các mục Proposed/TBD thành quyết định đã duyệt.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -156,12 +156,12 @@ Sau khi hoàn thiện đủ 13 Profession, thực hiện một lượt rà soát
 
 ## 9. Tài liệu liên quan
 
-- [Documentation Policy](../DOCUMENTATION_POLICY.md)
-- [Entity Catalog](ENTITY_CATALOG.md)
-- [Fusion Recipes](FUSION_RECIPES.md)
-- [Ability Catalog](ABILITY_CATALOG.md)
-- [Game Balancing](GAME_BALANCING.md)
-- [PGD-03 — Emerald Economy, Villager & Master Trader](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md)
+- [Documentation Policy](../../DOCUMENTATION_POLICY.md)
+- [Entity Catalog](../ENTITY_CATALOG.md)
+- [Fusion Recipes](../FUSION_RECIPES.md)
+- [Ability Catalog](../ABILITY_CATALOG.md)
+- [Game Balancing](../GAME_BALANCING.md)
+- [PGD-03 — Emerald Economy, Villager & Master Trader](../../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md)
 
 ---
 
