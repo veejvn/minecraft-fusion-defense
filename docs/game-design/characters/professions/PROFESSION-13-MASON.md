@@ -58,6 +58,7 @@ Sát thương theo chiều dọc và chặn đường toàn chiến trường. �
 - Ô trong cột đang có Defender hoặc Enemy đứng: bỏ qua, không dựng tường ở ô đó.
 - Tường tồn tại **15 giây** rồi tự sụp.
 - Tường chiếm ô: không thể triệu hồi hay làm đích Fusion vào ô tường.
+- **Quyết định (Owner):** Tường chặn **mọi** Enemy, kể cả `IGNORE_DEFENDER`. Enemy không `STOP_AND_ATTACK` đứng chờ trước tường tới khi tường sập và không phá tường.
 - Enemy `STOP_AND_ATTACK` dừng phá tường; Pillager coi tường là mục tiêu hợp lệ.
 - Mỗi Mason tối đa **1 bức tường**; dùng lại khi tường còn đứng sẽ **hồi đầy HP các ô còn lại và làm mới 15 giây**.
 - Tường **không chặn** đòn bắn của Defender.
@@ -91,7 +92,7 @@ Sát thương theo chiều dọc và chặn đường toàn chiến trường. �
 
 ## 12. Câu hỏi mở và tài liệu liên quan
 
-- Kỹ thuật: cần thực thể vật cản (obstacle) trong grid/simulation; ảnh hưởng targeting của Enemy, kiểm tra ô triệu hồi và Fusion.
+- ~~Kỹ thuật: cần thực thể vật cản (obstacle) trong grid/simulation.~~ Đã giải quyết ở Đợt E: tường lưu trong trạng thái ability, không vào occupancy; chặn di chuyển Enemy, triệu hồi, di chuyển Defender và đích đặt của Deep Sea Catch.
 - Tường cả cột 5 lane có quá mạnh ở Wave 5 không; cân nhắc HP theo Wave.
 
 **Liên quan:** [Ability Catalog](../../ABILITY_CATALOG.md) · [Game Balancing](../../GAME_BALANCING.md) · [Entity Catalog](../../ENTITY_CATALOG.md)

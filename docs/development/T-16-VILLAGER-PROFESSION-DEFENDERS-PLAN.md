@@ -1,7 +1,7 @@
 # T-16 — Villager Profession Defenders: Implementation Plan
 
 **Project:** Minecraft Fusion Defense  
-**Status:** APPROVED PLAN (Owner, 2026-12-05) — Phase 0 hoàn tất: G-0 đến G-5 đã được Owner trả lời (xem §2). Phase 1 có thể bắt đầu khi Owner cho phép triển khai code/data.  
+**Status:** **PHASES 1–5 IMPLEMENTED & VERIFIED LOCALLY (2026-12-12)** — Phase 0 (G-0..G-5), Phase 1 (Data/Schema), Phase 2 (Item Fusion), Phase 3 (Core Primitives), Phase 4 (Đợt A–E) và Phase 5 (30 sprites đã tích hợp vào `apps/web/public/assets/` & `asset-manifest.ts`) đều đã hoàn tất và pass kiểm thử cục bộ (`38/38` game-data, `283/283` game, `typecheck` 3/3, `build` 1/1). Chuyển tiếp sang **Phase 6** (nối UI/HUD Playtest & Scene render + cân bằng).  
 **Tham chiếu thiết kế:** [Villager Profession Defenders](../game-design/characters/VILLAGER_PROFESSION_DEFENDERS.md) và 13 hồ sơ trong [professions/](../game-design/characters/professions/)  
 **Authority:** [Documentation Policy](../DOCUMENTATION_POLICY.md). Các giá trị `Proposed — Prototype` chỉ dùng để chạy thử; không được ghi thành giá trị cuối cùng trước khi Owner cân bằng qua playtest.
 
@@ -57,22 +57,22 @@ Mỗi nguyên tố được làm một lần và dùng chung cho nhiều Profess
 
 ## 5. Các giai đoạn
 
-**Phase 0 — Quyết định.** Owner trả lời G-0 đến G-5. Cập nhật tài liệu thiết kế nếu có thay đổi. Không sửa code.
+**Phase 0 — Quyết định (Hoàn tất, 2026-12-05).** Owner trả lời G-0 đến G-5. Đã cập nhật tài liệu thiết kế.
 
-**Phase 1 — Data và schema.** Thêm 13 entity, recipe và ability ở trạng thái Prototype trong `packages/game-data`. Mỗi entry có trường trạng thái để phân biệt Prototype và Confirmed. Test schema và validation.
+**Phase 1 — Data và schema (Hoàn tất).** Đã thêm 13 Profession Defenders (`profession-defenders.json`), 13 Job Site Blocks (`job-site-blocks.json`), 13 Abilities (`profession-abilities.json`), schema Zod (`schemas/profession.ts`) và test (`profession-data.test.ts`, `8/8` pass) ở trạng thái Prototype trong `packages/game-data`.
 
-**Phase 2 — Fusion với Job Site Block.** Mở rộng mô hình input theo G-2. Giữ nguyên hành vi Fusion hiện tại cho Defender-Defender. Test cả hai đường; đảm bảo Master Trader (Villager + Villager) không bị ảnh hưởng.
+**Phase 2 — Fusion với Job Site Block (Hoàn tất).** Đã mở rộng `fusion-session.ts` / `fusion-engine.ts` / `fusion-state.ts` hỗ trợ `fuse-item` (`Villager + Job Site Block`), giữ nguyên hành vi Fusion Defender–Defender và Master Trader (`battle-profession-fusion.test.ts`, `11/11` pass).
 
-**Phase 3 — Nguyên tố cơ chế.** Thêm từng nhóm nguyên tố ở §4 kèm unit test cho lifecycle, stacking và trường hợp lỗi (như yêu cầu trong `AGENTS.md`).
+**Phase 3 — Nguyên tố cơ chế (Hoàn tất).** Đã triển khai và viết unit test đầy đủ cho `Root`/`Seeded`, `Bleed`, `Hooked`/displacement, `Charted`, `Thorns`, Shield pool & Armor, Enchanted Arrow, Đạn vòng cung/quay về, Tường đá (`stone-wall`), `Wool Avalanche`, `Lingering Brew`, `Echo of Knowledge`.
 
-**Phase 4 — Triển khai Profession theo đợt.** Mỗi đợt là một commit có test riêng:
-- Đợt A: Farmer, Fisherman, Fletcher (thiết kế đã Confirmed đầy đủ cơ chế).
-- Đợt B: Cleric, Armorer, Leatherworker (kiểm tra ba bước Damage Pipeline không chồng lấn).
-- Đợt C: Weaponsmith, Toolsmith, Butcher.
-- Đợt D: Librarian, Cartographer.
-- Đợt E: Shepherd, Mason (cần thực thể vật cản và đẩy lùi).
+**Phase 4 — Triển khai Profession theo đợt (Hoàn tất Đợt A–E).**
+- Đợt A: Farmer, Fisherman, Fletcher (pass `battle-harvest-growth`, `battle-root-seeded`, `battle-fishing-hook`, `battle-deep-sea-catch`, `battle-fletcher`).
+- Đợt B: Cleric, Armorer, Leatherworker (pass `battle-profession-b`).
+- Đợt C: Weaponsmith, Toolsmith, Butcher (pass `battle-profession-c`).
+- Đợt D: Librarian, Cartographer (pass `battle-profession-d`).
+- Đợt E: Shepherd, Mason (pass `battle-profession-e`, tường đá lưu trong trạng thái ability để không phá occupancy).
 
-**Phase 5 — Ngoại hình.** Sprite theo visual brief của từng hồ sơ. Lưu ảnh ứng viên để Owner duyệt trước khi coi là đạt (theo `AGENTS.md`).
+**Phase 5 — Ngoại hình (Hoàn tất & Đã tích hợp, 2026-12-12).** Đã hoàn thành và Owner duyệt đủ **13 Profession sprite + 13 Job Site Block + 4 khối kỹ năng (`stone_wall_*`, `wool_avalanche`)**, tích hợp vào `apps/web/public/assets/`, `asset-manifest.ts` (`84` PNGs) và `basic-attack-vfx.ts` (`35` Defenders). Kế hoạch chi tiết: [T-16-SPRITE-GENERATION-PLAN.md](T-16-SPRITE-GENERATION-PLAN.md) & [T-16-BLOCK-ASSET-GENERATION-PLAN.md](T-16-BLOCK-ASSET-GENERATION-PLAN.md).
 
 **Phase 6 — Playtest và cân bằng.** Chạy sandbox với chỉ số Prototype. Owner cân bằng; giá trị đã duyệt được ghi vào `GAME_BALANCING.md`. Theo dõi các rủi ro đã nêu trong tài liệu thiết kế §6.
 
