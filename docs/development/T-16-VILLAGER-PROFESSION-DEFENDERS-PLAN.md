@@ -74,7 +74,7 @@ Mỗi nguyên tố được làm một lần và dùng chung cho nhiều Profess
 
 **Phase 5 — Ngoại hình (Hoàn tất & Đã tích hợp, 2026-12-12).** Đã hoàn thành và Owner duyệt đủ **13 Profession sprite + 13 Job Site Block + 4 khối kỹ năng (`stone_wall_*`, `wool_avalanche`)**, tích hợp vào `apps/web/public/assets/`, `asset-manifest.ts` (`84` PNGs) và `basic-attack-vfx.ts` (`35` Defenders). Kế hoạch chi tiết: [T-16-SPRITE-GENERATION-PLAN.md](T-16-SPRITE-GENERATION-PLAN.md) & [T-16-BLOCK-ASSET-GENERATION-PLAN.md](T-16-BLOCK-ASSET-GENERATION-PLAN.md).
 
-**Phase 6 — Playtest và cân bằng.** Chạy sandbox với chỉ số Prototype. Owner cân bằng; giá trị đã duyệt được ghi vào `GAME_BALANCING.md`. Theo dõi các rủi ro đã nêu trong tài liệu thiết kế §6.
+**Phase 6 — Playtest và cân bằng (Hoàn tất tích hợp & kiểm thử, 2026-12-12; chờ Owner cân bằng chỉ số).** Đã mở hoàn chỉnh **13 Profession Defenders + 13 Job Site Blocks (`50 EM` mặc định chỉnh live)** trong **`/playtest`** và `PlaytestScene` (render Stone Wall, Vine Patches, Lingering Brew Cloud, Wool Avalanche, kéo thả & click Block lên Villager) theo [T-16-PHASE-6-PLAYTEST-AND-BALANCING-PLAN.md](T-16-PHASE-6-PLAYTEST-AND-BALANCING-PLAN.md), đồng thời giữ nguyên Campaign `/` ở mức MVP 22 Defenders (Gate G-0). Sau khi Owner cân bằng xong sẽ ghi chỉ số duyệt vào `GAME_BALANCING.md` và lập plan mở khóa cho Campaign (`G-4`).
 
 **Phase 7 — Báo cáo nghiệm thu.** Viết `docs/reports/T-16-FINAL-ACCEPTANCE.md` theo mẫu T-13.
 

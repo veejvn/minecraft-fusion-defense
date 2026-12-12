@@ -466,3 +466,81 @@ test('mobile portrait shows rotate-to-landscape guard and rotating to landscape 
   expect(browserErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
+
+test('/playtest exposes 13 Job Site Blocks & 13 Profession Prototypes, supports Villager + Block fusion and live Block price tuning, and preserves Campaign 22 MVP', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  const browserErrors = [];
+  const consoleErrors = [];
+  const failedAssets = [];
+  page.on('pageerror', error => browserErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('response', response => {
+    if (response.url().includes('/assets/') && response.status() >= 400) {
+      failedAssets.push(`${response.status()} ${response.url()}`);
+    }
+  });
+
+  await page.goto('/playtest');
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0);
+
+  // Open the 13 Job Site Blocks bar and verify all 13 blocks render cleanly at 50 EM default.
+  await page.getByRole('button', { name: /Blocks \(13\)/i }).click();
+  const blocksBar = page.getByLabel('Job Site Blocks Bar');
+  await expect(blocksBar).toBeVisible();
+  for (const label of ['Composter -> Farmer', 'Barrel -> Fisherman', 'Stonecutter -> Mason']) {
+    await expect(blocksBar.getByRole('button', { name: new RegExp(label, 'i') })).toBeVisible();
+  }
+
+  // Switch to Free T1/T2, place a Villager at (2, 2), and fuse it with Composter -> Farmer.
+  await page.getByRole('button', { name: /Rules: Campaign/i }).click();
+  await expect(page.getByRole('button', { name: /Rules: Free T1\/T2/i })).toBeVisible();
+
+  await page.getByRole('button', { name: /Villager \(FREE\)/i }).click();
+  const canvasBoxA = await page.locator('canvas').boundingBox();
+  const cellXA = canvasBoxA.x + ((100 + 2.5 * 108) / 1280) * canvasBoxA.width;
+  const cellYA = canvasBoxA.y + ((22 + 2.5 * 132) / 720) * canvasBoxA.height;
+  await page.mouse.click(cellXA, cellYA);
+  await page.waitForTimeout(250);
+
+  // Equip Composter block and click the placed Villager cell to fuse into Farmer.
+  await blocksBar.getByRole('button', { name: /Composter -> Farmer/i }).click();
+  const canvasBoxB = await page.locator('canvas').boundingBox();
+  const cellXB = canvasBoxB.x + ((100 + 2.5 * 108) / 1280) * canvasBoxB.width;
+  const cellYB = canvasBoxB.y + ((22 + 2.5 * 132) / 720) * canvasBoxB.height;
+  await page.mouse.click(cellXB, cellYB);
+  await page.waitForTimeout(250);
+
+  // Verify fusion event recorded in Log.
+  await page.getByRole('button', { name: /Log \(/i }).click();
+  await expect(page.getByText(/item_composter_to_farmer/i)).toBeVisible();
+  await page.getByRole('button', { name: /Close \[Esc\]/i }).click();
+
+  // Open Balance Editor: check Job Blocks (13) tab defaults to 50 EM & Defenders (35) includes Professions + Fletcher arrow.
+  await page.getByRole('button', { name: /Balance/i }).click();
+  await page.getByRole('button', { name: /Job Blocks \(13\)/i }).click();
+  const composterPriceInput = page.getByLabel('Composter Price (EM)');
+  await expect(composterPriceInput).toHaveValue('50');
+  await composterPriceInput.fill('75');
+
+  await page.getByRole('button', { name: /Defenders \(35\)/i }).click();
+  const defenderSelect = page.getByLabel('Select Defender');
+  await defenderSelect.selectOption('farmer');
+  await expect(page.getByText(/PROTOTYPE · \/playtest only/i)).toBeVisible();
+  await defenderSelect.selectOption('fletcher');
+  await expect(page.getByLabel('Fletcher Enchanted Arrow')).toBeVisible();
+  await page.getByRole('button', { name: /Close \[Esc\]/i }).click();
+
+  // Campaign (/) must still preserve the untouched 22 MVP roster (Gate G-0).
+  await page.goto('/');
+  await page.getByRole('button', { name: /Collection \(/i }).click();
+  await expect(page.getByRole('button', { name: 'Base Defenders (6)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fusion Defenders (16)' })).toBeVisible();
+
+  expect(failedAssets).toEqual([]);
+  expect(browserErrors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});

@@ -73,6 +73,8 @@ export {
 
 export { PlaytestController } from './playtest/playtest-controller';
 export type {
+  JobSiteBlockCardView,
+  PlaytestCloudView,
   PlaytestControllerOptions,
   PlaytestDefenderView,
   PlaytestEnemyView,
@@ -85,6 +87,8 @@ export type {
   PlaytestSlowZoneView,
   PlaytestSpeed,
   PlaytestStatusBadge,
+  PlaytestVinePatchView,
+  PlaytestWallView,
 } from './playtest/playtest-controller';
 
 export {
@@ -101,9 +105,22 @@ export type {
   PlaytestEnemyConfig,
   PlaytestEnemyMeta,
   PlaytestFusionRecipeMeta,
+  PlaytestJobSiteBlockConfig,
   PlaytestMode,
   PlaytestPresetConfig,
 } from './playtest/playtest-presets';
+export {
+  DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD,
+  PLAYTEST_ALL_DEFENDER_META,
+  PLAYTEST_JOB_SITE_BLOCKS_META,
+  PLAYTEST_PROFESSION_DEFENDER_META,
+  createDefaultJobSiteBlockConfigs,
+  createProfessionAbilityDefinitions,
+  createProfessionDefenderConfigs,
+  stripProfessionPrototypes,
+  withProfessionPrototypes,
+} from './playtest/profession-playtest-defs';
+export type { PlaytestJobSiteBlockMeta } from './playtest/profession-playtest-defs';
 
 export {
   BrowserLocalStorageAdapter,

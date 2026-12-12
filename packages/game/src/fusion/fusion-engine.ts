@@ -83,7 +83,16 @@ function applyItemFusion(
     throw new TypeError('Invalid fusion entity ID');
   }
 
+  const isFreeSandbox = command.freeSandbox === true;
+  const usesDirectEnergy = !isFreeSandbox && command.energyCost !== undefined;
+  if (usesDirectEnergy) {
+    if (typeof command.energyCost !== 'number' || !Number.isFinite(command.energyCost) || command.energyCost < 0) {
+      throw new RangeError('Invalid item fusion energy cost');
+    }
+  }
+
   if (
+    !isFreeSandbox &&
     resourceSession &&
     resourceSession.fusionGloveCooldownSeconds > 0 &&
     battle.resources &&
@@ -93,7 +102,13 @@ function applyItemFusion(
     if (tick < readyTick) return reject('glove-on-cooldown');
   }
 
-  if ((fusion.itemStock?.[command.itemId] ?? 0) < 1) return reject('item-unavailable');
+  if (usesDirectEnergy) {
+    if (!battle.resources || battle.resources.energy < command.energyCost!) {
+      return reject('insufficient-energy');
+    }
+  } else if (!isFreeSandbox) {
+    if ((fusion.itemStock?.[command.itemId] ?? 0) < 1) return reject('item-unavailable');
+  }
 
   const target = battle.entities.get(command.targetId);
   if (!target) return reject('target-not-found');
@@ -108,7 +123,11 @@ function applyItemFusion(
   }
   if (target.definitionId !== recipe.inputDefenderId) return reject('no-recipe');
 
-  fusion.itemStock![command.itemId] -= 1;
+  if (usesDirectEnergy) {
+    battle.resources!.energy -= command.energyCost!;
+  } else if (!isFreeSandbox) {
+    fusion.itemStock![command.itemId] -= 1;
+  }
 
   const targetCell: Cell = { row: target.cell.row, column: target.cell.column };
   applyBattleCommand(battle, { type: 'remove', id: command.targetId });
@@ -125,6 +144,7 @@ function applyItemFusion(
   }
 
   if (
+    !isFreeSandbox &&
     resourceSession &&
     resourceSession.fusionGloveCooldownSeconds > 0 &&
     battle.resources &&

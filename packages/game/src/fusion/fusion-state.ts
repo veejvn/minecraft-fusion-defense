@@ -52,6 +52,10 @@ export type FusionCommand =
       readonly type: 'fuse-item';
       readonly itemId: string;
       readonly targetId: EntityId;
+      /** Direct Emerald purchase fusion for /playtest (T-16 Phase 6): deducts energyCost instead of itemStock. */
+      readonly energyCost?: number;
+      /** Free sandbox fusion for /playtest (T-16 Phase 6): skips itemStock, energyCost, and glove cooldown. */
+      readonly freeSandbox?: boolean;
     };
 
 /** Create initial per-battle fusion outcome tracking state. */

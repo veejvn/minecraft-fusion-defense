@@ -14,6 +14,13 @@ import {
   createDefaultPlaytestPreset,
   createPlaytestPresetFromLevel,
 } from '../src/playtest/playtest-presets';
+import {
+  DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD,
+  PLAYTEST_ALL_DEFENDER_META,
+  PLAYTEST_JOB_SITE_BLOCKS_META,
+  stripProfessionPrototypes,
+  withProfessionPrototypes,
+} from '../src/playtest/profession-playtest-defs';
 
 describe('PlaytestController (T-10B.1 / T-10B.2 / T-10B.5 / T-14)', () => {
   it('initializes with 22 Defenders, 4 Enemies, 16 Recipes, and 22 Abilities in both modes', () => {
@@ -488,5 +495,120 @@ describe('PlaytestController (T-10B.1 / T-10B.2 / T-10B.5 / T-14)', () => {
       maxHp: 320,
       basicAttackStatus: { kind: 'slow', slowPct: 0.45, durationSeconds: 3 },
     });
+  });
+});
+
+describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => {
+  it('supports all 13 Villager + Job Site Block -> Profession fusions at 50 EM default and rejects non-Villagers or insufficient Emeralds', () => {
+    expect(PLAYTEST_JOB_SITE_BLOCKS_META).toHaveLength(13);
+    expect(PLAYTEST_ALL_DEFENDER_META).toHaveLength(35);
+    expect(DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD).toBe(50);
+
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    preset.initialEmeralds = 1000;
+    preset.fusionGloveCooldownSeconds = 0;
+
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+    expect(controller.getSnapshot().jobSiteBlockCards).toHaveLength(13);
+    expect(controller.getSnapshot().jobSiteBlockCards.every(c => c.priceEmerald === 50)).toBe(true);
+
+    // Fusing a block onto a non-Villager (Iron Golem) must fail cleanly without spending Emeralds.
+    expect(controller.placeDefender('iron_golem', { row: 0, column: 0 }, true)).toBe(true);
+    controller.stepMs(50);
+    const golemId = controller.getSnapshot().defenders.find(d => d.definitionId === 'iron_golem')!.id;
+    expect(controller.getJobSiteBlockFusionOutputId('composter', golemId)).toBeNull();
+    expect(controller.fuseJobSiteBlock('composter', golemId, false)).toBe(true); // enqueued
+    controller.stepMs(50); // rejected in runtime
+    expect(controller.getSnapshot().defenders.find(d => d.id === golemId)?.definitionId).toBe('iron_golem');
+    expect(controller.getSnapshot().energy).toBe(1000);
+
+    // Fuse all 13 Job Site Blocks onto placed Villagers at 50 EM each.
+    for (let idx = 0; idx < PLAYTEST_JOB_SITE_BLOCKS_META.length; idx++) {
+      const block = PLAYTEST_JOB_SITE_BLOCKS_META[idx]!;
+      const cell = { row: Math.floor((idx + 1) / 10), column: (idx + 1) % 10 };
+      const energyBefore = controller.getSnapshot().energy;
+      expect(controller.placeDefender('villager', cell, true)).toBe(true);
+      controller.stepMs(50);
+      const villager = controller.getSnapshot().defenders.find(
+        d => d.row === cell.row && d.column === cell.column && d.definitionId === 'villager',
+      )!;
+      expect(controller.getJobSiteBlockFusionOutputId(block.id, villager.id)).toBe(block.professionId);
+      expect(controller.fuseJobSiteBlock(block.id, villager.id, false)).toBe(true);
+      controller.stepMs(50);
+
+      const fused = controller.getSnapshot().defenders.find(
+        d => d.row === cell.row && d.column === cell.column,
+      );
+      expect(fused?.definitionId).toBe(block.professionId);
+      expect(controller.getSnapshot().energy).toBe(energyBefore - 50);
+    }
+
+    // With 350 EM remaining (1000 - 13 * 50), test insufficient EM rejection vs Free Sandbox bypass.
+    preset.initialEmeralds = 25;
+    preset.jobSiteBlocks = preset.jobSiteBlocks?.map(b =>
+      b.id === 'composter' ? { ...b, priceEmerald: 75 } : b,
+    );
+    controller.reset(preset, 'sandbox', true);
+    expect(controller.placeDefender('villager', { row: 2, column: 2 }, true)).toBe(true);
+    controller.stepMs(50);
+    const villagerId = controller.getSnapshot().defenders[0]!.id;
+
+    // Fails in Campaign Rules (25 < 75 EM)
+    expect(controller.fuseJobSiteBlock('composter', villagerId, false)).toBe(true);
+    controller.stepMs(50);
+    expect(controller.getSnapshot().defenders[0]!.definitionId).toBe('villager');
+
+    // Succeeds in Free Sandbox (0 EM)
+    expect(controller.fuseJobSiteBlock('composter', villagerId, true)).toBe(true);
+    controller.stepMs(50);
+    expect(controller.getSnapshot().defenders[0]!.definitionId).toBe('farmer');
+    expect(controller.getSnapshot().energy).toBe(25);
+  });
+
+  it('exposes walls, vinePatches, and clouds in PlaytestHudSnapshot when Mason, Farmer, and Cleric cast abilities', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    expect(controller.grantCrystals()).toBe(true);
+    expect(controller.placeDefender('mason', { row: 0, column: 1 }, true)).toBe(true);
+    expect(controller.placeDefender('farmer', { row: 1, column: 1 }, true)).toBe(true);
+    expect(controller.placeDefender('cleric', { row: 2, column: 1 }, true)).toBe(true);
+    controller.stepMs(50);
+
+    const defs = controller.getSnapshot().defenders;
+    const masonId = defs.find(d => d.definitionId === 'mason')!.id;
+    const farmerId = defs.find(d => d.definitionId === 'farmer')!.id;
+    const clericId = defs.find(d => d.definitionId === 'cleric')!.id;
+
+    expect(controller.activateAbility(masonId)).toBe(true);
+    controller.stepMs(50);
+    expect(controller.activateAbility(farmerId)).toBe(true);
+    controller.stepMs(50);
+    expect(controller.activateAbility(clericId)).toBe(true);
+    controller.stepMs(50);
+
+    const snap = controller.getSnapshot();
+    expect(snap.walls).toHaveLength(5);
+    expect(snap.walls.every(w => w.column === 2 && w.hp === 400)).toBe(true);
+    expect(snap.vinePatches).toHaveLength(5);
+    expect(snap.clouds).toHaveLength(1);
+    expect(snap.clouds[0]).toMatchObject({ centerRow: 2, centerColumn: 3, radius: 1 });
+  });
+
+  it('strips prototype entries cleanly before merging into MVP Campaign dataset (Gate G-0)', () => {
+    const withProtos = withProfessionPrototypes(createCampaignPlaytestPreset());
+    expect(withProtos.defenders).toHaveLength(35);
+    expect(withProtos.abilities).toHaveLength(35);
+    expect(withProtos.jobSiteBlocks).toHaveLength(13);
+
+    const stripped = stripProfessionPrototypes(withProtos);
+    expect(stripped.defenders).toHaveLength(22);
+    expect(stripped.abilities).toHaveLength(22);
+    expect(stripped.jobSiteBlocks).toBeUndefined();
+
+    const merged = mergePlaytestPresetIntoDataset(MVP_GAME_DATA, stripped);
+    expect(merged.defenders).toHaveLength(22);
+    expect(merged.abilities).toHaveLength(22);
+    expect(merged.fusionRecipes).toHaveLength(16);
   });
 });

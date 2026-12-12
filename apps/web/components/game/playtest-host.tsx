@@ -29,15 +29,26 @@ import type {
 
 type Status = 'loading' | 'ready' | 'error';
 type ModalKind = 'balance' | 'spawn' | 'log' | null;
-type BalanceTab = 'defenders' | 'enemies' | 'waves' | 'json';
+type BalanceTab = 'defenders' | 'jobBlocks' | 'enemies' | 'waves' | 'json';
 type PlacementMode = 'summon' | 'free';
 
 interface LoadedPlaytestModule {
   defenderMeta: readonly PlaytestDefenderMeta[];
+  professionMeta: readonly PlaytestDefenderMeta[];
+  jobBlockMeta: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly professionId: string;
+    readonly professionName: string;
+    readonly defaultPriceEmerald: number;
+    readonly spriteUrl: string;
+  }>;
   enemyMeta: readonly PlaytestEnemyMeta[];
   fusionMeta: readonly PlaytestFusionRecipeMeta[];
   clonePreset: (preset: PlaytestPresetConfig) => PlaytestPresetConfig;
-  createCampaignPreset: () => PlaytestPresetConfig;
+  createPlaytestDefaultPreset: () => PlaytestPresetConfig;
+  stripPrototypes: (preset: PlaytestPresetConfig) => PlaytestPresetConfig;
+  withPrototypes: (preset: PlaytestPresetConfig) => PlaytestPresetConfig;
 }
 
 interface HudDragGesture {
@@ -132,6 +143,7 @@ function loadSavedPlaytestPreset(fallback: PlaytestPresetConfig): {
                   : undefined,
               basicAttackStatus: sanitizeBasicAttackStatus(saved.basicAttackStatus),
               economyProduction: saved.economyProduction ?? def.economyProduction,
+              enchantedArrow: saved.enchantedArrow ?? def.enchantedArrow,
             }
           : { ...def };
       }),
@@ -152,6 +164,20 @@ function loadSavedPlaytestPreset(fallback: PlaytestPresetConfig): {
       abilities: mergeSavedAbilities(fallback.abilities, parsed.abilities),
       waves: parsed.waves.length > 0 ? parsed.waves : fallback.waves,
       waveCrystals: parsed.waveCrystals.length > 0 ? parsed.waveCrystals : fallback.waveCrystals,
+      ...(fallback.jobSiteBlocks
+        ? {
+            jobSiteBlocks: fallback.jobSiteBlocks.map(defBlock => {
+              const savedBlock = Array.isArray(parsed.jobSiteBlocks)
+                ? parsed.jobSiteBlocks.find(b => b && b.id === defBlock.id)
+                : undefined;
+              return savedBlock &&
+                typeof savedBlock.priceEmerald === 'number' &&
+                Number.isFinite(savedBlock.priceEmerald)
+                ? { ...defBlock, priceEmerald: Math.max(0, Math.round(savedBlock.priceEmerald)) }
+                : { ...defBlock };
+            }),
+          }
+        : {}),
     };
     return { preset: merged, hasSaved: true };
   } catch {
@@ -235,6 +261,7 @@ export function PlaytestHost() {
   const showGridCoordsRef = useRef<boolean>(showGridCoords);
   showGridCoordsRef.current = showGridCoords;
 
+  const [showJobBlocksBar, setShowJobBlocksBar] = useState<boolean>(false);
   const [activeModal, setActiveModal] = useState<ModalKind>(null);
   const [balanceTab, setBalanceTab] = useState<BalanceTab>('defenders');
 
@@ -293,14 +320,20 @@ export function PlaytestHost() {
     void import('@mfd/game').then(mod => {
       if (cancelled) return;
 
-      const campaignPreset = mod.createCampaignPlaytestPreset();
-      const loaded = loadSavedPlaytestPreset(campaignPreset);
+      const createPlaytestDefaultPreset = () =>
+        mod.withProfessionPrototypes(mod.createCampaignPlaytestPreset());
+      const playtestDefaultPreset = createPlaytestDefaultPreset();
+      const loaded = loadSavedPlaytestPreset(playtestDefaultPreset);
       setModMeta({
-        defenderMeta: mod.PLAYTEST_DEFENDER_META,
+        defenderMeta: mod.PLAYTEST_ALL_DEFENDER_META,
+        professionMeta: mod.PLAYTEST_PROFESSION_DEFENDER_META,
+        jobBlockMeta: mod.PLAYTEST_JOB_SITE_BLOCKS_META,
         enemyMeta: mod.PLAYTEST_ENEMY_META,
         fusionMeta: mod.PLAYTEST_FUSION_RECIPES_META,
         clonePreset: mod.clonePlaytestPreset,
-        createCampaignPreset: mod.createCampaignPlaytestPreset,
+        createPlaytestDefaultPreset,
+        stripPrototypes: mod.stripProfessionPrototypes,
+        withPrototypes: mod.withProfessionPrototypes,
       });
 
       const create = () => {
@@ -499,11 +532,15 @@ export function PlaytestHost() {
   };
 
   const baseDefenders = useMemo(
-    () => (modMeta ? modMeta.defenderMeta.filter(d => d.tier === 1) : []),
+    () => (modMeta ? modMeta.defenderMeta.filter(d => d.tier === 1 && !d.isProfession) : []),
     [modMeta],
   );
   const fusionDefenders = useMemo(
-    () => (modMeta ? modMeta.defenderMeta.filter(d => d.tier === 2) : []),
+    () => (modMeta ? modMeta.defenderMeta.filter(d => d.tier === 2 && !d.isProfession) : []),
+    [modMeta],
+  );
+  const professionDefenders = useMemo(
+    () => (modMeta ? modMeta.professionMeta : []),
     [modMeta],
   );
 
@@ -562,6 +599,12 @@ export function PlaytestHost() {
           freeSandbox: nextMode === 'free',
         });
       }
+    } else if (tool.kind === 'job-site-block') {
+      setTool({
+        kind: 'job-site-block',
+        blockId: tool.blockId,
+        freeSandbox: nextMode === 'free',
+      });
     }
   };
 
@@ -762,6 +805,36 @@ export function PlaytestHost() {
     commitDraftPreset(cloned);
   };
 
+  const updateFletcherArrow = (arrow: 'harming' | 'poison' | 'slowness') => {
+    if (!draftPreset || !modMeta) return;
+    const cloned = modMeta.clonePreset(draftPreset);
+    const target = cloned.defenders.find(d => d.id === 'fletcher');
+    if (!target) return;
+    target.enchantedArrow = arrow;
+    commitDraftPreset(cloned);
+  };
+
+  const updateJobBlockPrice = (blockId: string, rawValue: string) => {
+    if (!draftPreset || !modMeta) return;
+    const value = cloneNumberInput(rawValue, 0);
+    if (value === null) return;
+    const cloned = modMeta.clonePreset(draftPreset);
+    const target = cloned.jobSiteBlocks?.find(b => b.id === blockId);
+    if (!target) return;
+    target.priceEmerald = Math.round(value);
+    commitDraftPreset(cloned);
+  };
+
+  const resetAllJobBlockPrices = () => {
+    if (!draftPreset || !modMeta || !draftPreset.jobSiteBlocks) return;
+    const cloned = modMeta.clonePreset(draftPreset);
+    cloned.jobSiteBlocks = cloned.jobSiteBlocks?.map(block => {
+      const meta = modMeta.jobBlockMeta.find(m => m.id === block.id);
+      return { ...block, priceEmerald: meta?.defaultPriceEmerald ?? 50 };
+    });
+    commitDraftPreset(cloned);
+  };
+
   const updateWaveCrystal = (waveIndex: number, rawValue: string) => {
     if (!draftPreset || !modMeta) return;
     const value = cloneNumberInput(rawValue, 0, 5);
@@ -861,7 +934,7 @@ export function PlaytestHost() {
     clearSavedPlaytestPreset();
     setHasSavedPreset(false);
     setShowResetConfirm(false);
-    const fresh = modMeta.createCampaignPreset();
+    const fresh = modMeta.createPlaytestDefaultPreset();
     setDraftPreset(fresh);
     const json = JSON.stringify(fresh, null, 2);
     setAppliedPresetJson(json);
@@ -905,10 +978,11 @@ export function PlaytestHost() {
     setSyncFeedback(null);
     setJsonError(null);
     try {
+      const mvpOnlyPreset = modMeta ? modMeta.stripPrototypes(presetToSync) : presetToSync;
       const response = await fetch('/api/dev/sync-game-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preset: presetToSync }),
+        body: JSON.stringify({ preset: mvpOnlyPreset }),
       });
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
@@ -924,19 +998,22 @@ export function PlaytestHost() {
       }
       clearSavedPlaytestPreset();
       setHasSavedPreset(false);
-      const formatted = JSON.stringify(presetToSync, null, 2);
-      setDraftPreset(presetToSync);
+      const nextPlaytestPreset = modMeta
+        ? modMeta.withPrototypes(mvpOnlyPreset)
+        : presetToSync;
+      const formatted = JSON.stringify(nextPlaytestPreset, null, 2);
+      setDraftPreset(nextPlaytestPreset);
       setJsonInputText(formatted);
       setAppliedPresetJson(formatted);
       if (controller) {
         const multiLane = snapshot?.showAuxLanes ?? true;
-        controller.reset(presetToSync, snapshot?.mode ?? 'five-waves', multiLane);
+        controller.reset(nextPlaytestPreset, snapshot?.mode ?? 'five-waves', multiLane);
         controller.setShowAuxLanes(multiLane);
       }
       const filesLabel = payload.updatedFiles?.map(f => f.split('/').pop()).join(', ') ?? 'packages/game-data/*.json';
       setSyncFeedback({
         kind: 'success',
-        message: `Saved directly to ${filesLabel}. Campaign (/) & Playtest defaults updated!`,
+        message: `Saved MVP balance directly to ${filesLabel} (13 Prototype Professions kept local to /playtest).`,
       });
     } catch (err) {
       setSyncFeedback({
@@ -1071,7 +1148,13 @@ export function PlaytestHost() {
       ? Math.min(snapshot.totalWaves, snapshot.currentWaveIndex + 1)
       : 1;
   const activeTier2Place =
-    tool.kind === 'place' ? fusionDefenders.find(f => f.id === tool.definitionId) ?? null : null;
+    tool.kind === 'place'
+      ? [...fusionDefenders, ...professionDefenders].find(f => f.id === tool.definitionId) ?? null
+      : null;
+  const activeJobBlockMeta =
+    tool.kind === 'job-site-block'
+      ? (snapshot?.jobSiteBlockCards.find(b => b.id === tool.blockId) ?? null)
+      : null;
 
   return (
     <main className="mfd-shell mfd-shell-battle" style={{ position: 'relative' }}>
@@ -1411,158 +1494,272 @@ export function PlaytestHost() {
             </div>
           </div>
 
-          {/* Row 2: Compact Playtest Lab Strip (keeps canvas >= 600px at 1366x768) */}
+          {/* Row 2: Compact Playtest Lab Strip & Collapsible Job Blocks Bar (single strip grid-area) */}
           <div
             className="mfd-playtest-strip"
             style={{
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 6,
-              flexWrap: 'wrap',
-              padding: '4px 8px',
-              background: 'rgba(15, 23, 42, 0.9)',
-              border: '1px solid #334155',
-              borderRadius: 8,
+              flexDirection: 'column',
+              gap: 4,
               flexShrink: 0,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-              <Link
-                href="/"
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                flexWrap: 'wrap',
+                padding: '4px 8px',
+                background: 'rgba(15, 23, 42, 0.9)',
+                border: '1px solid #334155',
+                borderRadius: 8,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                <Link
+                  href="/"
+                  style={{
+                    ...smallBtnStyle(false),
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  ← Menu
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => switchGameMode(snapshot?.mode === 'five-waves' ? 'sandbox' : 'five-waves')}
+                  style={smallBtnStyle(snapshot?.mode === 'five-waves', '#4ade80')}
+                  title="Switch between 5-Wave Campaign sequence and open Sandbox"
+                >
+                  Mode: {snapshot?.mode === 'five-waves' ? '5-Wave' : 'Sandbox'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleLanes}
+                  style={smallBtnStyle(Boolean(snapshot?.showAuxLanes ?? true), '#38bdf8')}
+                  title="Toggle full 5x10 battlefield vs 1-Lane test mode"
+                >
+                  {(snapshot?.showAuxLanes ?? true) ? '5 Lanes' : '1 Lane'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => switchPlacementMode(placementMode === 'summon' ? 'free' : 'summon')}
+                  style={smallBtnStyle(placementMode === 'free', '#facc15')}
+                  title="Campaign Rules (Energy + Cooldowns) vs Free T1/T2 Sandbox Placement"
+                >
+                  Rules: {placementMode === 'summon' ? 'Campaign' : 'Free T1/T2'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVisualStyle(prev => (prev === 'pixel-art' ? 'procedural' : 'pixel-art'))}
+                  style={smallBtnStyle(visualStyle === 'pixel-art', '#a78bfa')}
+                  title="Toggle Pixel-Art PNG sprites vs Procedural fallback"
+                >
+                  Art: {visualStyle === 'pixel-art' ? 'PNG' : 'Fallback'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowGridCoords(prev => !prev)}
+                  style={smallBtnStyle(showGridCoords, '#34d399')}
+                  title="Toggle cell (row, col) coordinates"
+                >
+                  Coords
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowJobBlocksBar(prev => !prev)}
+                  style={smallBtnStyle(showJobBlocksBar || tool.kind === 'job-site-block', '#facc15')}
+                  title="Show / Hide 13 Job Site Blocks to fuse onto Villagers"
+                >
+                  ⚒ Blocks (13)
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                {selectedDefender && (
+                  <button
+                    type="button"
+                    onClick={() => controller?.activateAbility(selectedDefender.id)}
+                    style={{ ...smallBtnStyle(true, '#38bdf8'), borderColor: '#38bdf8' }}
+                    title={`Cast ${selectedDefender.abilityName} (1 Crystal)`}
+                  >
+                    ⚡ {selectedDefender.name}: {selectedDefender.abilityName} [Space]
+                  </button>
+                )}
+
+                {activeTier2Place && (
+                  <button
+                    type="button"
+                    onClick={() => setTool({ kind: 'select' })}
+                    style={{ ...smallBtnStyle(true, '#facc15'), borderColor: '#facc15' }}
+                    title="Click to cancel Tier-2 placement tool"
+                  >
+                    Placing {activeTier2Place.isProfession ? 'Prototype' : 'T2'}: {activeTier2Place.name} ✕
+                  </button>
+                )}
+
+                {activeJobBlockMeta && (
+                  <button
+                    type="button"
+                    onClick={() => setTool({ kind: 'select' })}
+                    style={{ ...smallBtnStyle(true, '#facc15'), borderColor: '#facc15' }}
+                    title="Click to cancel Job Site Block fusion tool"
+                  >
+                    ⚒ Block: {activeJobBlockMeta.name} → {activeJobBlockMeta.professionName} ✕
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => controller?.grantEnergy()}
+                  style={{ ...smallBtnStyle(false), color: '#6EE7B7', borderColor: '#10b981' }}
+                >
+                  +500 EM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => controller?.grantCrystals()}
+                  style={{ ...smallBtnStyle(false), color: '#7DD3FC', borderColor: '#0284c7' }}
+                >
+                  +5 CR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => controller?.stepOneTick()}
+                  style={smallBtnStyle(false)}
+                  title="Step exactly 1 simulation tick (50ms)"
+                >
+                  +1 Tick
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  style={{ ...smallBtnStyle(false), color: '#FCA5A5', borderColor: '#dc2626' }}
+                >
+                  Reset
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(prev => (prev === 'spawn' ? null : 'spawn'))}
+                  style={smallBtnStyle(activeModal === 'spawn', '#38bdf8')}
+                >
+                  👾 Spawn / T2
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(prev => (prev === 'balance' ? null : 'balance'))}
+                  style={smallBtnStyle(activeModal === 'balance', '#4ade80')}
+                >
+                  ⚖ Balance{isPresetDirty ? ' ●' : ''}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(prev => (prev === 'log' ? null : 'log'))}
+                  style={smallBtnStyle(activeModal === 'log', '#facc15')}
+                >
+                  Log ({snapshot?.eventLog.length ?? 0})
+                </button>
+              </div>
+            </div>
+
+            {/* Collapsible Row 2B: 13 Job Site Blocks (Villager + Block -> Profession Fusion) */}
+            {showJobBlocksBar && (
+              <div
+                className="mfd-card mfd-hud-panel"
+                aria-label="Job Site Blocks Bar"
                 style={{
-                  ...smallBtnStyle(false),
-                  textDecoration: 'none',
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
+                  gap: 4,
+                  flexWrap: 'wrap',
+                  padding: '4px 6px',
+                  background: 'rgba(15, 23, 42, 0.94)',
+                  borderColor: '#facc15',
                 }}
               >
-                ← Menu
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => switchGameMode(snapshot?.mode === 'five-waves' ? 'sandbox' : 'five-waves')}
-                style={smallBtnStyle(snapshot?.mode === 'five-waves', '#4ade80')}
-                title="Switch between 5-Wave Campaign sequence and open Sandbox"
-              >
-                Mode: {snapshot?.mode === 'five-waves' ? '5-Wave' : 'Sandbox'}
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleLanes}
-                style={smallBtnStyle(Boolean(snapshot?.showAuxLanes ?? true), '#38bdf8')}
-                title="Toggle full 5x10 battlefield vs 1-Lane test mode"
-              >
-                {(snapshot?.showAuxLanes ?? true) ? '5 Lanes' : '1 Lane'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => switchPlacementMode(placementMode === 'summon' ? 'free' : 'summon')}
-                style={smallBtnStyle(placementMode === 'free', '#facc15')}
-                title="Campaign Rules (Energy + Cooldowns) vs Free T1/T2 Sandbox Placement"
-              >
-                Rules: {placementMode === 'summon' ? 'Campaign' : 'Free T1/T2'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setVisualStyle(prev => (prev === 'pixel-art' ? 'procedural' : 'pixel-art'))}
-                style={smallBtnStyle(visualStyle === 'pixel-art', '#a78bfa')}
-                title="Toggle Pixel-Art PNG sprites vs Procedural fallback"
-              >
-                Art: {visualStyle === 'pixel-art' ? 'PNG' : 'Fallback'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowGridCoords(prev => !prev)}
-                style={smallBtnStyle(showGridCoords, '#34d399')}
-                title="Toggle cell (row, col) coordinates"
-              >
-                Coords
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-              {selectedDefender && (
-                <button
-                  type="button"
-                  onClick={() => controller?.activateAbility(selectedDefender.id)}
-                  style={{ ...smallBtnStyle(true, '#38bdf8'), borderColor: '#38bdf8' }}
-                  title={`Cast ${selectedDefender.abilityName} (1 Crystal)`}
-                >
-                  ⚡ {selectedDefender.name}: {selectedDefender.abilityName} [Space]
-                </button>
-              )}
-
-              {activeTier2Place && (
-                <button
-                  type="button"
-                  onClick={() => setTool({ kind: 'select' })}
-                  style={{ ...smallBtnStyle(true, '#facc15'), borderColor: '#facc15' }}
-                  title="Click to cancel Tier-2 placement tool"
-                >
-                  Placing T2: {activeTier2Place.name} ✕
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => controller?.grantEnergy()}
-                style={{ ...smallBtnStyle(false), color: '#6EE7B7', borderColor: '#10b981' }}
-              >
-                +500 EM
-              </button>
-              <button
-                type="button"
-                onClick={() => controller?.grantCrystals()}
-                style={{ ...smallBtnStyle(false), color: '#7DD3FC', borderColor: '#0284c7' }}
-              >
-                +5 CR
-              </button>
-              <button
-                type="button"
-                onClick={() => controller?.stepOneTick()}
-                style={smallBtnStyle(false)}
-                title="Step exactly 1 simulation tick (50ms)"
-              >
-                +1 Tick
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                style={{ ...smallBtnStyle(false), color: '#FCA5A5', borderColor: '#dc2626' }}
-              >
-                Reset
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal(prev => (prev === 'spawn' ? null : 'spawn'))}
-                style={smallBtnStyle(activeModal === 'spawn', '#38bdf8')}
-              >
-                👾 Spawn / T2
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal(prev => (prev === 'balance' ? null : 'balance'))}
-                style={smallBtnStyle(activeModal === 'balance', '#4ade80')}
-              >
-                ⚖ Balance{isPresetDirty ? ' ●' : ''}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal(prev => (prev === 'log' ? null : 'log'))}
-                style={smallBtnStyle(activeModal === 'log', '#facc15')}
-              >
-                Log ({snapshot?.eventLog.length ?? 0})
-              </button>
-            </div>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#FEF08A', marginRight: 2 }}>
+                  JOB BLOCKS → VILLAGER:
+                </span>
+                {(snapshot?.jobSiteBlockCards ?? []).map(card => {
+                  const selected = tool.kind === 'job-site-block' && tool.blockId === card.id;
+                  const isFree = placementMode === 'free';
+                  const costText = isFree ? 'FREE' : `${card.priceEmerald} EM`;
+                  const affordable = isFree || card.canAfford;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      className="mfd-btn mfd-defender-card"
+                      disabled={snapshot?.terminal !== null}
+                      aria-label={`${card.name} -> ${card.professionName} (${costText})`}
+                      onPointerDown={e => {
+                        if (affordable) {
+                          startHudDrag(
+                            e,
+                            { kind: 'job-site-block', blockId: card.id, freeSandbox: isFree },
+                            card.spriteUrl,
+                            card.name,
+                          );
+                        }
+                      }}
+                      onClick={() => {
+                        if (suppressNextClickRef.current) {
+                          suppressNextClickRef.current = false;
+                          return;
+                        }
+                        setTool(
+                          selected
+                            ? { kind: 'select' }
+                            : { kind: 'job-site-block', blockId: card.id, freeSandbox: isFree },
+                        );
+                      }}
+                      style={{
+                        padding: '2px 5px',
+                        borderColor: selected ? '#facc15' : affordable ? '#4ade80' : '#475569',
+                        background: selected ? 'rgba(202, 138, 4, 0.28)' : '#0f172a',
+                        opacity: affordable || selected ? 1 : 0.72,
+                      }}
+                      title={`Villager + ${card.name} -> ${card.professionName} (${costText}). Click or drag onto a placed Villager.`}
+                    >
+                      <img
+                        src={card.spriteUrl}
+                        alt={card.name}
+                        width={18}
+                        height={18}
+                        draggable={false}
+                        className="mfd-pixel"
+                      />
+                      <div style={{ textAlign: 'left', lineHeight: 1.1 }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#F8FAFC' }}>
+                          {card.professionName}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 8,
+                            color: isFree ? '#38BDF8' : card.canAfford ? '#4ADE80' : '#F87171',
+                          }}
+                        >
+                          {costText}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Row 3: Flex-1 5x10 Grassland Phaser Canvas Stage (matches CampaignHost) */}
@@ -1725,19 +1922,27 @@ export function PlaytestHost() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
               <button
                 type="button"
                 className={`mfd-btn ${balanceTab === 'defenders' ? 'mfd-btn-primary' : ''}`}
-                style={{ padding: '7px 10px', fontSize: 12 }}
+                style={{ padding: '7px 8px', fontSize: 12 }}
                 onClick={() => setBalanceTab('defenders')}
               >
-                Defenders ({draftPreset?.defenders.length ?? 22})
+                Defenders ({draftPreset?.defenders.length ?? 35})
+              </button>
+              <button
+                type="button"
+                className={`mfd-btn ${balanceTab === 'jobBlocks' ? 'mfd-btn-gold' : ''}`}
+                style={{ padding: '7px 8px', fontSize: 12 }}
+                onClick={() => setBalanceTab('jobBlocks')}
+              >
+                Job Blocks ({draftPreset?.jobSiteBlocks?.length ?? 13})
               </button>
               <button
                 type="button"
                 className={`mfd-btn ${balanceTab === 'enemies' ? 'mfd-btn-danger' : ''}`}
-                style={{ padding: '7px 10px', fontSize: 12 }}
+                style={{ padding: '7px 8px', fontSize: 12 }}
                 onClick={() => setBalanceTab('enemies')}
               >
                 Enemies (4)
@@ -1745,7 +1950,7 @@ export function PlaytestHost() {
               <button
                 type="button"
                 className={`mfd-btn ${balanceTab === 'waves' ? 'mfd-btn-crystal' : ''}`}
-                style={{ padding: '7px 10px', fontSize: 12 }}
+                style={{ padding: '7px 8px', fontSize: 12 }}
                 onClick={() => setBalanceTab('waves')}
               >
                 Waves &amp; Glove
@@ -1753,7 +1958,7 @@ export function PlaytestHost() {
               <button
                 type="button"
                 className={`mfd-btn ${balanceTab === 'json' ? 'mfd-btn-gold' : ''}`}
-                style={{ padding: '7px 10px', fontSize: 12 }}
+                style={{ padding: '7px 8px', fontSize: 12 }}
                 onClick={() => setBalanceTab('json')}
               >
                 JSON Import/Export
@@ -1791,8 +1996,28 @@ export function PlaytestHost() {
                           </option>
                         ))}
                       </optgroup>
+                      <optgroup label="Villager Professions (13 — PROTOTYPE)">
+                        {professionDefenders.map(d => (
+                          <option key={d.id} value={d.id}>
+                            {d.name} (PROTOTYPE)
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                     <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>
+                      {editedDefenderMeta?.isProfession && (
+                        <span
+                          className="mfd-badge"
+                          style={{
+                            borderColor: '#facc15',
+                            color: '#FEF08A',
+                            fontSize: 10,
+                            marginRight: 6,
+                          }}
+                        >
+                          PROTOTYPE · /playtest only
+                        </span>
+                      )}
                       <strong style={{ color: '#38BDF8' }}>{editedDefenderMeta?.abilityName}:</strong>{' '}
                       {editedDefenderMeta?.abilitySummary} ·{' '}
                       <strong style={{ color: '#FACC15' }}>
@@ -1882,6 +2107,39 @@ export function PlaytestHost() {
                   </label>
                 </div>
 
+                {editedDefender.id === 'fletcher' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      background: '#0f172a',
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: '1px solid #facc15',
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: '#FEF08A' }}>
+                      <strong>Enchanted Arrow (Fletcher 4th shot / Infinity Volley):</strong>
+                    </div>
+                    <select
+                      aria-label="Fletcher Enchanted Arrow"
+                      value={editedDefender.enchantedArrow ?? 'harming'}
+                      onChange={e =>
+                        updateFletcherArrow(
+                          e.target.value as 'harming' | 'poison' | 'slowness',
+                        )
+                      }
+                      style={{ ...inputStyle, width: 220 }}
+                    >
+                      <option value="harming">Arrow of Harming (200% AD)</option>
+                      <option value="poison">Arrow of Poison (Poison DoT)</option>
+                      <option value="slowness">Arrow of Slowness (Slow)</option>
+                    </select>
+                  </div>
+                )}
+
                 {editedDefender.economyProduction && (
                   <div
                     style={{
@@ -1957,6 +2215,98 @@ export function PlaytestHost() {
                     onChange={updateEditedAbility}
                   />
                 )}
+              </div>
+            )}
+
+            {balanceTab === 'jobBlocks' && draftPreset && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    background: '#1e293b',
+                    padding: 10,
+                    borderRadius: 8,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#FEF08A' }}>
+                      13 Job Site Blocks — Emerald Cost (Rules: Campaign)
+                    </div>
+                    <div style={{ fontSize: 11, color: '#94A3B8' }}>
+                      Default: 50 EM per block in /playtest. In Rules: Free T1/T2 mode, block fusion is always 0 EM.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="mfd-btn mfd-btn-gold"
+                    style={{ padding: '5px 10px', fontSize: 11 }}
+                    onClick={resetAllJobBlockPrices}
+                  >
+                    Reset All Prices to 50 EM
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                    gap: 8,
+                    maxHeight: 340,
+                    overflowY: 'auto',
+                  }}
+                >
+                  {(draftPreset.jobSiteBlocks ?? []).map(block => {
+                    const meta = modMeta?.jobBlockMeta.find(m => m.id === block.id);
+                    const blockName = meta?.name ?? block.id;
+                    const profName = meta?.professionName ?? block.professionId;
+                    return (
+                      <div
+                        key={block.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          background: '#0f172a',
+                          border: '1px solid #334155',
+                          borderRadius: 8,
+                          padding: 8,
+                        }}
+                      >
+                        <img
+                          src={meta?.spriteUrl ?? `/assets/sprites/items/block_${block.id}.png`}
+                          alt={blockName}
+                          width={32}
+                          height={32}
+                          className="mfd-pixel"
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#F8FAFC' }}>
+                            {blockName}
+                          </div>
+                          <div style={{ fontSize: 10, color: '#94A3B8' }}>
+                            Villager → <span style={{ color: '#4ADE80' }}>{profName}</span>
+                          </div>
+                        </div>
+                        <label style={{ width: 82, fontSize: 10, color: '#6EE7B7' }}>
+                          EM
+                          <input
+                            type="number"
+                            min={0}
+                            step={5}
+                            aria-label={`${blockName} Price (EM)`}
+                            value={block.priceEmerald}
+                            onChange={e => updateJobBlockPrice(block.id, e.target.value)}
+                            style={{ ...inputStyle, marginTop: 2 }}
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -2599,6 +2949,92 @@ export function PlaytestHost() {
                 <div style={{ fontSize: 11, color: '#CBD5E1' }}>{selectedDefender.abilitySummary}</div>
               </div>
             )}
+
+            {/* Job Site Blocks (13 — Fuse onto Villager) */}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#6EE7B7', marginBottom: 6 }}>
+                13 JOB SITE BLOCKS (Villager + Block → Profession) — Click to apply to a placed Villager:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: 6 }}>
+                {(snapshot?.jobSiteBlockCards ?? []).map(card => {
+                  const isFree = placementMode === 'free';
+                  const costLabel = isFree ? 'FREE' : `${card.priceEmerald} EM`;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      className="mfd-btn"
+                      style={{
+                        padding: '5px 8px',
+                        justifyContent: 'flex-start',
+                        fontSize: 11,
+                        background: '#0f172a',
+                        borderColor:
+                          tool.kind === 'job-site-block' && tool.blockId === card.id
+                            ? '#facc15'
+                            : '#334155',
+                      }}
+                      title={`Villager + ${card.name} -> ${card.professionName} (${costLabel})`}
+                      onClick={() => {
+                        setTool({
+                          kind: 'job-site-block',
+                          blockId: card.id,
+                          freeSandbox: isFree,
+                        });
+                        setShowJobBlocksBar(true);
+                        setActiveModal(null);
+                      }}
+                    >
+                      <img src={card.spriteUrl} alt={card.name} width={24} height={24} className="mfd-pixel" />
+                      <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
+                        <span style={{ display: 'block', color: '#F8FAFC' }}>{card.name}</span>
+                        <span style={{ fontSize: 9, color: '#4ADE80' }}>
+                          → {card.professionName} ({costLabel})
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Free Place 13 Villager Profession Defenders (Prototype) */}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#FEF08A', marginBottom: 6 }}>
+                FREE PLACE 13 VILLAGER PROFESSIONS (PROTOTYPE — /playtest only):
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 6 }}>
+                {professionDefenders.map(def => (
+                  <button
+                    key={def.id}
+                    type="button"
+                    className="mfd-btn"
+                    style={{
+                      padding: '5px 8px',
+                      justifyContent: 'flex-start',
+                      fontSize: 11,
+                      background: '#0f172a',
+                      borderColor:
+                        tool.kind === 'place' && tool.definitionId === def.id
+                          ? '#facc15'
+                          : '#334155',
+                    }}
+                    title={def.abilitySummary}
+                    onClick={() => {
+                      setPlacementMode('free');
+                      setTool({ kind: 'place', definitionId: def.id, freeSandbox: true });
+                      setActiveModal(null);
+                    }}
+                  >
+                    <img src={defenderSpriteUrl(def.id)} alt={def.name} width={26} height={26} className="mfd-pixel" />
+                    <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
+                      <span style={{ display: 'block', color: '#F8FAFC' }}>{def.name}</span>
+                      <span style={{ fontSize: 9, color: '#FACC15' }}>{def.abilityName}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Quick Place All 16 Tier-2 Fusion Defenders (Free Sandbox) */}
             <div>

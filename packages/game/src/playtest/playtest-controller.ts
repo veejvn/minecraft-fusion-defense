@@ -1,7 +1,7 @@
 import { BATTLEFIELD_COLUMNS, cellIndex, isLane, type Cell } from '../battlefield/grid';
 import type { AbilityDamageType as DamageType } from '../abilities/ability-session';
 import type { AbilityOutcome } from '../abilities/ability-state';
-import { DEFENDER_SPRITE_ASSETS } from '../assets/asset-manifest';
+import { DEFENDER_SPRITE_ASSETS, JOB_SITE_BLOCK_SPRITE_ASSETS } from '../assets/asset-manifest';
 import type {
   BaseDefenderCardView,
   CampaignToast,
@@ -23,6 +23,11 @@ import {
   type PlaytestMode,
   type PlaytestPresetConfig,
 } from './playtest-presets';
+import {
+  DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD,
+  PLAYTEST_ALL_DEFENDER_META,
+  PLAYTEST_JOB_SITE_BLOCKS_META,
+} from './profession-playtest-defs';
 
 const TICKS_PER_SECOND = 20;
 const MAX_CATCH_UP_TICKS = 10;
@@ -37,7 +42,27 @@ export type PlaytestSpeed = 0.5 | 1 | 2 | 4;
 
 /** Status pill rendered on unit cards and canvas overlays. */
 export interface PlaytestStatusBadge {
-  readonly kind: 'slow' | 'stun' | 'freeze' | 'burn' | 'buff' | 'shield' | 'redirect' | 'vulnerable';
+  readonly kind:
+    | 'slow'
+    | 'stun'
+    | 'freeze'
+    | 'burn'
+    | 'buff'
+    | 'shield'
+    | 'redirect'
+    | 'vulnerable'
+    | 'root'
+    | 'seeded'
+    | 'hooked'
+    | 'bleed'
+    | 'charted'
+    | 'poison'
+    | 'thorns'
+    | 'blast-forge'
+    | 'smithing'
+    | 'volley'
+    | 'tool'
+    | 'arrow';
   readonly label: string;
 }
 
@@ -137,6 +162,47 @@ export interface PlaytestSlowZoneView {
   readonly slowPct: number;
 }
 
+/** Detached view of an active Mason Stone Wall block on the grid (T-16 Phase 6). */
+export interface PlaytestWallView {
+  readonly wallId: string;
+  readonly ownerId: string;
+  readonly row: number;
+  readonly column: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly remainingTicks: number;
+}
+
+/** Detached view of an active Farmer Harvest Growth vine patch (T-16 Phase 6). */
+export interface PlaytestVinePatchView {
+  readonly patchId: string;
+  readonly ownerId: string;
+  readonly lane: number;
+  readonly column: number;
+  readonly remainingTicks: number;
+}
+
+/** Detached view of an active Cleric Lingering Brew 3x3 cloud (T-16 Phase 6). */
+export interface PlaytestCloudView {
+  readonly cloudId: string;
+  readonly ownerId: string;
+  readonly centerRow: number;
+  readonly centerColumn: number;
+  readonly radius: number;
+  readonly remainingTicks: number;
+}
+
+/** HUD view for one of the 13 Job Site Blocks used to fuse Villager into a Profession Defender. */
+export interface JobSiteBlockCardView {
+  readonly id: string;
+  readonly name: string;
+  readonly professionId: string;
+  readonly professionName: string;
+  readonly spriteUrl: string;
+  readonly priceEmerald: number;
+  readonly canAfford: boolean;
+  readonly stock: number;
+}
 /** Detached view of an active Steel Guardian 3x3 damage redirect aura. */
 export interface PlaytestRedirectAuraView {
   readonly redirectId: string;
@@ -196,8 +262,13 @@ export interface PlaytestHudSnapshot {
   readonly items: readonly PlaytestItemView[];
   readonly slowZones: readonly PlaytestSlowZoneView[];
   readonly redirectAuras: readonly PlaytestRedirectAuraView[];
+  readonly walls: readonly PlaytestWallView[];
+  readonly vinePatches: readonly PlaytestVinePatchView[];
+  readonly clouds: readonly PlaytestCloudView[];
   readonly flashes: readonly PlaytestFlashEffect[];
   readonly baseDefenderCards: readonly BaseDefenderCardView[];
+  readonly jobSiteBlockCards: readonly JobSiteBlockCardView[];
+  readonly itemStock: Readonly<Record<string, number>>;
   readonly gloveCooldown: GloveCooldownView;
   readonly villageChest: VillageChestView;
   readonly lastToast: CampaignToast | null;
@@ -213,7 +284,11 @@ export interface PlaytestControllerOptions {
 }
 
 const DEFENDER_META_BY_ID = new Map<string, PlaytestDefenderMeta>(
-  PLAYTEST_DEFENDER_META.map(meta => [meta.id, meta]),
+  PLAYTEST_ALL_DEFENDER_META.map(meta => [meta.id, meta]),
+);
+
+const JOB_SITE_BLOCK_META_BY_ID = new Map(
+  PLAYTEST_JOB_SITE_BLOCKS_META.map(meta => [meta.id, meta]),
 );
 
 const ENEMY_META_BY_ID = new Map<string, PlaytestEnemyMeta>(
@@ -268,6 +343,10 @@ function formatPlaytestRejection(
     case 'no-recipe':
     case 'recipe-not-found':
       return 'No Fusion Recipe for these two Defenders';
+    case 'no-item-recipe':
+      return 'Job Site Block can only fuse with a Villager';
+    case 'item-unavailable':
+      return 'Job Site Block is unavailable';
     case 'same-instance':
       return 'Cannot fuse a Defender with itself';
     case 'crystal-storage-full':
@@ -435,6 +514,69 @@ export class PlaytestController {
     if (!target || target.hp <= 0 || target.tier !== 1) return null;
     const recipe = RECIPE_BY_PAIR.get(normalizePairKey(cardDefinitionId, target.definitionId));
     return recipe ? recipe.output : null;
+  }
+
+  /** Return the resulting Profession Defender ID when fusing a Job Site Block onto a living Villager, or null. */
+  getJobSiteBlockFusionOutputId(blockId: string, targetDefenderId: string): string | null {
+    const blockCfg = this.preset.jobSiteBlocks?.find(b => b.id === blockId);
+    if (!blockCfg) return null;
+    const target = this.snapshotCache.defenders.find(d => d.id === targetDefenderId);
+    if (!target || target.hp <= 0 || target.definitionId !== 'villager') return null;
+    return blockCfg.professionId;
+  }
+
+  /**
+   * Fuse a Job Site Block onto a living Villager (`fuse-item` command, T-16 Phase 6).
+   * In Campaign Rules mode, deducts `block.priceEmerald` atomically and shares Fusion Glove cooldown;
+   * in Free Sandbox mode (`freeSandbox = true`), costs 0 EM and ignores Glove cooldown.
+   */
+  fuseJobSiteBlock(blockId: string, targetDefenderId: string, freeSandbox = false): boolean {
+    if (this.snapshotCache.terminal !== null) {
+      this.pushLog('fusion', 'rejected', 'Battle has already ended');
+      this.pushToast('error', 'Battle has already ended');
+      this.refreshAndEmit();
+      return false;
+    }
+    const blockCfg = this.preset.jobSiteBlocks?.find(b => b.id === blockId);
+    if (!blockCfg) {
+      const msg = `Job Site Block unavailable in preset: ${blockId}`;
+      this.pushLog('fusion', 'rejected', msg);
+      this.pushToast('error', msg);
+      this.refreshAndEmit();
+      return false;
+    }
+    const tgt = parseEntityId(targetDefenderId);
+    if (tgt === null) {
+      this.pushLog('fusion', 'rejected', 'Invalid Fusion target ID');
+      this.pushToast('error', 'Invalid Fusion target');
+      this.refreshAndEmit();
+      return false;
+    }
+
+    const raw = this.runtime.snapshot();
+    const res = this.runtime.enqueue(
+      {
+        type: 'fuse-item',
+        itemId: blockId,
+        targetId: tgt,
+        ...(freeSandbox ? { freeSandbox: true } : { energyCost: blockCfg.priceEmerald }),
+      },
+      raw.tick + 1,
+    );
+    if (res.status === 'REJECTED') {
+      const msg = formatPlaytestRejection('fuse', res.reason);
+      this.pushLog('fusion', 'rejected', msg);
+      this.pushToast('error', msg);
+      this.refreshAndEmit();
+      return false;
+    }
+    if (res.status === 'FAILED') {
+      this.pushLog('fusion', 'rejected', 'Job Site Block fusion enqueue failed');
+      this.pushToast('error', 'Job Site Block fusion failed');
+      this.refreshAndEmit();
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -1206,7 +1348,7 @@ export class PlaytestController {
       color: casterMeta?.accentColor ?? 0x38bdf8,
       label: abilityName,
       createdAtTick: raw.tick,
-      ttlMs: 650,
+      ttlMs: abilityId === 'wool_avalanche' ? 1100 : 650,
     });
   }
 
@@ -1272,6 +1414,10 @@ export class PlaytestController {
         let isFrozen = false;
         let buffDamagePct = 0;
         let buffAttackSpeedPct = 0;
+        let hasThorns = false;
+        let hasBlastForge = false;
+        let hasSmithing = false;
+        let hasVolley = false;
         if (abilities) {
           for (const status of abilities.statuses) {
             if (status.targetEntityId !== entity.id || status.remainingTicks <= 0) continue;
@@ -1280,6 +1426,14 @@ export class PlaytestController {
             else if (status.kind === 'buff') {
               buffDamagePct += status.attackDamageBonusPct ?? 0;
               buffAttackSpeedPct += status.attackSpeedBonusPct ?? 0;
+            } else if (status.kind === 'thorns') {
+              hasThorns = true;
+            } else if (status.kind === 'blast-forge') {
+              hasBlastForge = true;
+            } else if (status.kind === 'smithing') {
+              hasSmithing = true;
+            } else if (status.kind === 'volley') {
+              hasVolley = true;
             }
           }
         }
@@ -1294,6 +1448,27 @@ export class PlaytestController {
         if (isFrozen) badges.push({ kind: 'freeze', label: 'FREEZE' });
         if (buffDamagePct > 0 || buffAttackSpeedPct > 0) {
           badges.push({ kind: 'buff', label: 'BUFF' });
+        }
+        if (hasBlastForge) badges.push({ kind: 'blast-forge', label: 'FORGE' });
+        if (hasThorns) badges.push({ kind: 'thorns', label: 'THORNS' });
+        if (hasSmithing) badges.push({ kind: 'smithing', label: 'SMITH' });
+        if (hasVolley) badges.push({ kind: 'volley', label: 'VOLLEY' });
+
+        const defCfg = this.preset.defenders.find(d => d.id === entity.definitionId);
+        if (defCfg?.toolBelt) {
+          const cycleTicks = Math.max(1, Math.round(defCfg.toolBelt.cycleSeconds * TICKS_PER_SECOND));
+          const toolIdx = Math.floor(raw.tick / cycleTicks) % 3;
+          const toolLabel = toolIdx === 0 ? 'PICKAXE' : toolIdx === 1 ? 'AXE' : 'SHOVEL';
+          badges.push({ kind: 'tool', label: toolLabel });
+        }
+        if (defCfg?.enchantedArrow) {
+          const arrowLabel =
+            defCfg.enchantedArrow === 'harming'
+              ? 'HARM'
+              : defCfg.enchantedArrow === 'poison'
+                ? 'POISON'
+                : 'SLOW';
+          badges.push({ kind: 'arrow', label: arrowLabel });
         }
 
         defenders.push({
@@ -1334,6 +1509,12 @@ export class PlaytestController {
         let isFrozen = false;
         let isVulnerable = false;
         let burnCount = 0;
+        let isRooted = false;
+        let seedStacks = 0;
+        let isHooked = false;
+        let bleedStacks = 0;
+        let isCharted = false;
+        let isPoisoned = false;
 
         if (abilities) {
           for (const status of abilities.statuses) {
@@ -1348,6 +1529,18 @@ export class PlaytestController {
               isVulnerable = true;
             } else if (status.kind === 'burn') {
               burnCount += 1;
+            } else if (status.kind === 'root') {
+              isRooted = true;
+            } else if (status.kind === 'seeded') {
+              seedStacks = Math.max(seedStacks, status.seedStacks ?? 1);
+            } else if (status.kind === 'hooked') {
+              isHooked = true;
+            } else if (status.kind === 'bleed') {
+              bleedStacks = Math.max(bleedStacks, status.bleedStacks ?? 1);
+            } else if (status.kind === 'charted') {
+              isCharted = true;
+            } else if (status.kind === 'poison') {
+              isPoisoned = true;
             }
           }
         }
@@ -1355,6 +1548,12 @@ export class PlaytestController {
         const badges: PlaytestStatusBadge[] = [];
         if (isFrozen) badges.push({ kind: 'freeze', label: 'FREEZE' });
         if (isStunned) badges.push({ kind: 'stun', label: 'STUN' });
+        if (isRooted) badges.push({ kind: 'root', label: 'ROOT' });
+        if (isHooked) badges.push({ kind: 'hooked', label: 'HOOK' });
+        if (seedStacks > 0) badges.push({ kind: 'seeded', label: `SEED x${seedStacks}` });
+        if (bleedStacks > 0) badges.push({ kind: 'bleed', label: `BLEED x${bleedStacks}` });
+        if (isCharted) badges.push({ kind: 'charted', label: 'CHARTED' });
+        if (isPoisoned) badges.push({ kind: 'poison', label: 'POISON' });
         if (isVulnerable) badges.push({ kind: 'vulnerable', label: 'MARKED +40%' });
         if (slowPct > 0) badges.push({ kind: 'slow', label: `SLOW -${Math.round(slowPct * 100)}%` });
         if (burnCount > 0) {
@@ -1474,6 +1673,60 @@ export class PlaytestController {
       }
     }
 
+    const walls: PlaytestWallView[] = (abilities?.walls ?? [])
+      .filter(w => w.hp > 0 && w.remainingTicks > 0)
+      .map(w => ({
+        wallId: String(w.wallId),
+        ownerId: String(w.ownerId),
+        row: w.lane,
+        column: w.column,
+        hp: w.hp,
+        maxHp: w.maxHp,
+        remainingTicks: w.remainingTicks,
+      }));
+
+    const vinePatches: PlaytestVinePatchView[] = (abilities?.vinePatches ?? [])
+      .filter(p => p.remainingTicks > 0)
+      .map(p => ({
+        patchId: String(p.patchId),
+        ownerId: String(p.ownerId),
+        lane: p.lane,
+        column: p.column,
+        remainingTicks: p.remainingTicks,
+      }));
+
+    const clouds: PlaytestCloudView[] = (abilities?.clouds ?? [])
+      .filter(c => c.remainingTicks > 0)
+      .map(c => ({
+        cloudId: String(c.cloudId),
+        ownerId: String(c.ownerId),
+        centerRow: c.lane,
+        centerColumn: c.centerColumn,
+        radius: 1,
+        remainingTicks: c.remainingTicks,
+      }));
+
+    const itemStock: Record<string, number> = raw.fusion?.itemStock ? { ...raw.fusion.itemStock } : {};
+    const jobSiteBlockCards: JobSiteBlockCardView[] = (this.preset.jobSiteBlocks ?? []).map(cfg => {
+      const meta = JOB_SITE_BLOCK_META_BY_ID.get(cfg.id);
+      const priceEmerald = Number.isFinite(cfg.priceEmerald)
+        ? cfg.priceEmerald
+        : DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD;
+      return {
+        id: cfg.id,
+        name: meta?.name ?? cfg.id,
+        professionId: cfg.professionId,
+        professionName: meta?.professionName ?? cfg.professionId,
+        spriteUrl:
+          meta?.spriteUrl ??
+          JOB_SITE_BLOCK_SPRITE_ASSETS[cfg.id]?.url ??
+          `/assets/sprites/items/block_${cfg.id}.png`,
+        priceEmerald,
+        canAfford: (resources?.energy ?? 0) >= priceEmerald,
+        stock: itemStock[cfg.id] ?? 0,
+      };
+    });
+
     const energy = resources?.energy ?? 0;
     const presetDefById = new Map(this.preset.defenders.map(d => [d.id, d]));
     const allowedSet =
@@ -1565,8 +1818,13 @@ export class PlaytestController {
       items,
       slowZones,
       redirectAuras,
+      walls,
+      vinePatches,
+      clouds,
       flashes: [...this.flashes],
       baseDefenderCards,
+      jobSiteBlockCards,
+      itemStock,
       gloveCooldown: {
         totalSeconds: gloveTotalSeconds,
         remainingSeconds: gloveRemainingSeconds,

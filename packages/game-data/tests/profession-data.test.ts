@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import abilitiesJson from '../abilities/profession-abilities.json';
 import defendersJson from '../entities/profession-defenders.json';
 import jobSiteBlocksJson from '../entities/job-site-blocks.json';
-import { MVP_GAME_DATA } from '../src/mvp-dataset';
 import {
+  MVP_GAME_DATA,
+  PROFESSION_PROTOTYPE_DATA,
   jobSiteBlockSchema,
   professionAbilitySchema,
   professionDefenderSchema,
-} from '../src/schemas/profession';
+} from '../src';
 
 const defenders = defendersJson.map(item => professionDefenderSchema.parse(item));
 const abilities = abilitiesJson.map(item => professionAbilitySchema.parse(item));
@@ -62,6 +63,9 @@ describe('Villager Profession Defenders (T-16 Phase 1, Prototype data)', () => {
     for (const defender of defenders) {
       expect(mvpIds.has(defender.id)).toBe(false);
     }
+    expect(PROFESSION_PROTOTYPE_DATA.professionDefenders).toHaveLength(13);
+    expect(PROFESSION_PROTOTYPE_DATA.jobSiteBlocks).toHaveLength(13);
+    expect(PROFESSION_PROTOTYPE_DATA.professionAbilities).toHaveLength(13);
     expect(MVP_GAME_DATA.defenders).toHaveLength(22);
     expect(MVP_GAME_DATA.abilities).toHaveLength(22);
     expect(MVP_GAME_DATA.fusionRecipes).toHaveLength(16);

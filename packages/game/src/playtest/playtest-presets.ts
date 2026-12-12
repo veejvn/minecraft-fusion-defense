@@ -8,7 +8,7 @@ import type {
   AbilitySessionInput,
   AttachedStatusSpec,
 } from '../abilities/ability-session';
-import type { CombatSessionInput, EnemyBehavior, TargetingStrategy } from '../combat/combat-session';
+import type { CombatSessionInput, EnchantedArrowType, EnemyBehavior, TargetingStrategy } from '../combat/combat-session';
 import type { ResourceSessionInput, StartingDefenderPlacement } from '../core/resource-session';
 import type { FusionSessionInput } from '../fusion/fusion-session';
 import type { WaveConfigDefinition, WaveSessionInput } from '../waves/wave-session';
@@ -28,6 +28,16 @@ export interface PlaytestDefenderMeta {
   readonly abilityName: string;
   readonly abilitySummary: string;
   readonly requiresTarget: boolean;
+  readonly isProfession?: boolean;
+  readonly jobSiteBlockId?: string;
+  readonly status?: 'confirmed' | 'prototype';
+}
+
+/** Tunable price configuration for a Prototype Job Site Block in /playtest (T-16 Phase 6). */
+export interface PlaytestJobSiteBlockConfig {
+  id: string;
+  professionId: string;
+  priceEmerald: number;
 }
 
 /** UI and visual metadata for each MVP Enemy in the playtest sandbox. */
@@ -67,6 +77,26 @@ export interface PlaytestDefenderConfig {
     initialDelaySeconds: number;
     intervalSeconds: number;
   };
+  basicAttackHook?: { holdSeconds: number; releaseDamageMultiplier: number };
+  enchantedArrow?: EnchantedArrowType;
+  globalFocus?: boolean;
+  forgedPlatingArmor?: number;
+  regenAura?: { intervalSeconds: number; healPerPulse: number };
+  paddedLayer?: {
+    intervalSeconds: number;
+    shieldAmount: number;
+    maxShield: number;
+    idleSeconds: number;
+    decayPerSecond: number;
+  };
+  cleave?: boolean;
+  bloodthirst?: { maxStacks: number; attackSpeedPerStack: number; durationSeconds: number };
+  explorersMap?: { markSeconds: number };
+  enchantingAura?: { durationMultiplier: number };
+  toolBelt?: { cycleSeconds: number };
+  primeCut?: { executeThresholdPct: number; maxBounces: number; bounceRadius: number };
+  basicAttackHits?: number;
+  shatter?: { damageMultiplier: number; columnTolerance: number };
 }
 
 /** Mutable test-only Enemy combat and reward configuration for live tuning. */
@@ -105,6 +135,7 @@ export interface PlaytestPresetConfig {
   abilities: AbilityDefinition[];
   waves: WaveConfigDefinition[];
   waveCrystals: number[];
+  jobSiteBlocks?: PlaytestJobSiteBlockConfig[];
 }
 
 /** All 22 MVP Defenders (6 Base + 16 Fusion) loaded from @mfd/game-data JSON definitions. */
@@ -309,6 +340,22 @@ export function buildRuntimeInputsFromPreset(
       armor: defender.armor,
       ...(defender.attackDamageType ? { attackDamageType: defender.attackDamageType } : {}),
       ...(defender.basicAttackStatus ? { basicAttackStatus: defender.basicAttackStatus } : {}),
+      ...(defender.basicAttackHook ? { basicAttackHook: defender.basicAttackHook } : {}),
+      ...(defender.enchantedArrow ? { enchantedArrow: defender.enchantedArrow } : {}),
+      ...(defender.globalFocus !== undefined ? { globalFocus: defender.globalFocus } : {}),
+      ...(defender.forgedPlatingArmor !== undefined
+        ? { forgedPlatingArmor: defender.forgedPlatingArmor }
+        : {}),
+      ...(defender.regenAura ? { regenAura: defender.regenAura } : {}),
+      ...(defender.paddedLayer ? { paddedLayer: defender.paddedLayer } : {}),
+      ...(defender.cleave !== undefined ? { cleave: defender.cleave } : {}),
+      ...(defender.bloodthirst ? { bloodthirst: defender.bloodthirst } : {}),
+      ...(defender.explorersMap ? { explorersMap: defender.explorersMap } : {}),
+      ...(defender.enchantingAura ? { enchantingAura: defender.enchantingAura } : {}),
+      ...(defender.toolBelt ? { toolBelt: defender.toolBelt } : {}),
+      ...(defender.primeCut ? { primeCut: defender.primeCut } : {}),
+      ...(defender.basicAttackHits !== undefined ? { basicAttackHits: defender.basicAttackHits } : {}),
+      ...(defender.shatter ? { shatter: defender.shatter } : {}),
     })),
     enemies: [
       ...preset.enemies.map(enemy => ({
@@ -333,6 +380,22 @@ export function buildRuntimeInputsFromPreset(
     ],
   };
 
+  const itemRecipes =
+    preset.jobSiteBlocks && preset.jobSiteBlocks.length > 0
+      ? preset.jobSiteBlocks.map(block => ({
+          id: `item_${block.id}_to_${block.professionId}`,
+          itemId: block.id,
+          inputDefenderId: 'villager',
+          outputDefenderId: block.professionId,
+          unlocked: true,
+          enabled: true,
+        }))
+      : undefined;
+
+  const initialItemStock = itemRecipes
+    ? Object.fromEntries(itemRecipes.map(recipe => [recipe.itemId, 0]))
+    : undefined;
+
   const fusionInput: FusionSessionInput = {
     defenders: preset.defenders.map(defender => ({
       id: defender.id,
@@ -345,6 +408,7 @@ export function buildRuntimeInputsFromPreset(
       unlocked: true,
       enabled: true,
     })),
+    ...(itemRecipes ? { itemRecipes, initialItemStock } : {}),
   };
 
   const waveInput: WaveSessionInput | undefined =

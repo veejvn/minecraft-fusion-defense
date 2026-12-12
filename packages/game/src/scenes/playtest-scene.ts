@@ -4,6 +4,7 @@ import {
   EFFECT_SPRITE_ASSETS,
   ENEMY_SPRITE_ASSETS,
   ITEM_SPRITE_ASSETS,
+  JOB_SITE_BLOCK_SPRITE_ASSETS,
   MAP_TILE_ASSETS,
   applyNearestFilterToManifestTextures,
   preloadGameAssets,
@@ -28,6 +29,7 @@ import {
 export type PlaytestTool =
   | { readonly kind: 'select' }
   | { readonly kind: 'place'; readonly definitionId: string; readonly freeSandbox: boolean }
+  | { readonly kind: 'job-site-block'; readonly blockId: string; readonly freeSandbox: boolean }
   | { readonly kind: 'crystal' }
   | { readonly kind: 'glove'; readonly pickedDefenderId?: string }
   | { readonly kind: 'shovel' };
@@ -35,6 +37,7 @@ export type PlaytestTool =
 /** External HUD drag-and-drop payload forwarded into PlaytestScene. */
 export type PlaytestExternalDragPayload =
   | { readonly kind: 'place'; readonly definitionId: string; readonly freeSandbox: boolean }
+  | { readonly kind: 'job-site-block'; readonly blockId: string; readonly freeSandbox: boolean }
   | { readonly kind: 'crystal' }
   | { readonly kind: 'glove' }
   | { readonly kind: 'shovel' };
@@ -233,6 +236,12 @@ export class PlaytestScene extends Phaser.Scene {
       }
       return ok;
     }
+    if (payload.kind === 'job-site-block') {
+      if (!defender) return false;
+      const ok = this.controller.fuseJobSiteBlock(payload.blockId, defender.id, payload.freeSandbox);
+      if (ok) this.clearToolToSelect();
+      return ok;
+    }
     if (payload.kind === 'crystal') {
       if (!defender) return false;
       const ok = this.controller.activateAbility(defender.id, cell);
@@ -364,6 +373,9 @@ export class PlaytestScene extends Phaser.Scene {
       snap.items.length > 0 ||
       snap.projectiles.length > 0 ||
       snap.flashes.length > 0 ||
+      snap.walls.length > 0 ||
+      snap.vinePatches.length > 0 ||
+      snap.clouds.length > 0 ||
       snap.defenders.length > 0 ||
       snap.enemies.length > 0
     ) {
@@ -486,6 +498,15 @@ export class PlaytestScene extends Phaser.Scene {
       const ok = this.controller.placeDefender(this.tool.definitionId, cell, this.tool.freeSandbox);
       if (ok && !this.tool.freeSandbox) {
         this.clearToolToSelect();
+      }
+      this.needsRender = true;
+      return;
+    }
+
+    if (this.tool.kind === 'job-site-block') {
+      if (defender) {
+        const ok = this.controller.fuseJobSiteBlock(this.tool.blockId, defender.id, this.tool.freeSandbox);
+        if (ok) this.clearToolToSelect();
       }
       this.needsRender = true;
       return;
@@ -667,6 +688,7 @@ export class PlaytestScene extends Phaser.Scene {
       .setTexture(key)
       .setPosition(x, y)
       .setOrigin(0.5, 0.5)
+      .setRotation(0)
       .setDisplaySize(w, h)
       .setAlpha(alpha)
       .clearTint()
@@ -683,8 +705,8 @@ export class PlaytestScene extends Phaser.Scene {
     this.acquireSprite(this.unitSpritePool, this.unitSpriteCursor++, 12, x, y, key, w, h, alpha, tint);
   }
 
-  private putFx(x: number, y: number, key: string, w: number, h: number, alpha = 1, tint?: number): void {
-    this.acquireSprite(this.fxSpritePool, this.fxSpriteCursor++, 18, x, y, key, w, h, alpha, tint);
+  private putFx(x: number, y: number, key: string, w: number, h: number, alpha = 1, tint?: number): Phaser.GameObjects.Image {
+    return this.acquireSprite(this.fxSpritePool, this.fxSpriteCursor++, 18, x, y, key, w, h, alpha, tint);
   }
 
   private putLabel(x: number, y: number, text: string, color = '#F8FAFC', fontSize = '11px'): void {
@@ -886,6 +908,42 @@ export class PlaytestScene extends Phaser.Scene {
             '10px',
           );
         }
+      } else if (previewTool.kind === 'job-site-block') {
+        const blockFusionOut = occupant
+          ? this.controller.getJobSiteBlockFusionOutputId(previewTool.blockId, occupant.id)
+          : null;
+        const ok = blockFusionOut !== null;
+        const boxColor = ok ? 0xfacc15 : 0xef4444;
+        const borderColor = ok ? 0xfef08a : 0xf87171;
+        this.overlayGraphics.fillStyle(boxColor, 0.3);
+        this.overlayGraphics.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+        this.overlayGraphics.lineStyle(2.5, borderColor, 0.95);
+        this.overlayGraphics.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+
+        const ghostKey =
+          ok && blockFusionOut
+            ? DEFENDER_SPRITE_ASSETS[blockFusionOut]?.key
+            : JOB_SITE_BLOCK_SPRITE_ASSETS[previewTool.blockId]?.key;
+        if (usePng && ghostKey && this.hasTexture(ghostKey)) {
+          this.putFx(
+            rect.x + rect.w / 2,
+            rect.y + rect.h / 2,
+            ghostKey,
+            ok ? 64 : 52,
+            ok ? 64 : 52,
+            ok ? 0.88 : 0.45,
+            ok ? undefined : 0xf87171,
+          );
+        }
+        this.putLabel(
+          rect.x + rect.w / 2,
+          rect.y + 14,
+          ok && blockFusionOut
+            ? `FUSE -> ${blockFusionOut.replace(/_/g, ' ').toUpperCase()}`
+            : 'VILLAGER ONLY',
+          ok ? '#FEF08A' : '#FCA5A5',
+          '10px',
+        );
       } else if (previewTool.kind === 'crystal' && occupant) {
         this.overlayGraphics.fillStyle(0x38bdf8, 0.3);
         this.overlayGraphics.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
@@ -917,6 +975,17 @@ export class PlaytestScene extends Phaser.Scene {
           this.overlayGraphics.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
           this.putLabel(rect.x + rect.w / 2, rect.y + 14, 'PICK UP', '#FEF08A', '10px');
         }
+      }
+    }
+
+    if (previewTool?.kind === 'job-site-block') {
+      for (const candidate of snap.defenders) {
+        if (candidate.definitionId !== 'villager' || candidate.row >= geom.rows) continue;
+        const r = this.getCellRect({ row: candidate.row, column: candidate.column }, geom);
+        this.overlayGraphics.fillStyle(0xfacc15, 0.2);
+        this.overlayGraphics.fillRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
+        this.overlayGraphics.lineStyle(3, 0x4ade80, 0.95);
+        this.overlayGraphics.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
       }
     }
 
@@ -970,6 +1039,65 @@ export class PlaytestScene extends Phaser.Scene {
       const h = (maxR - minR + 1) * geom.cellH - 8;
       this.overlayGraphics.lineStyle(2.5, 0xfbbf24, 0.78 * pulse);
       this.overlayGraphics.strokeRect(x, y, w, h);
+    }
+
+    for (const patch of snap.vinePatches) {
+      if (patch.lane >= geom.rows) continue;
+      const rect = this.getCellRect({ row: patch.lane, column: patch.column }, geom);
+      this.overlayGraphics.fillStyle(0x16a34a, 0.28 * pulse);
+      this.overlayGraphics.fillRect(rect.x + 6, rect.y + 6, rect.w - 12, rect.h - 12);
+      this.overlayGraphics.lineStyle(2, 0x4ade80, 0.9);
+      this.overlayGraphics.strokeRect(rect.x + 6, rect.y + 6, rect.w - 12, rect.h - 12);
+      this.putLabel(rect.x + rect.w / 2, rect.y + rect.h - 12, 'VINES', '#86EFAC', '10px');
+    }
+
+    for (const cloud of snap.clouds) {
+      if (cloud.centerRow >= geom.rows) continue;
+      const minR = Math.max(0, cloud.centerRow - cloud.radius);
+      const maxR = Math.min(geom.rows - 1, cloud.centerRow + cloud.radius);
+      const minC = Math.max(0, cloud.centerColumn - cloud.radius);
+      const maxC = Math.min(geom.cols - 1, cloud.centerColumn + cloud.radius);
+      const x = geom.originX + minC * geom.cellW + 5;
+      const y = geom.originY + minR * geom.cellH + 5;
+      const w = (maxC - minC + 1) * geom.cellW - 10;
+      const h = (maxR - minR + 1) * geom.cellH - 10;
+      this.overlayGraphics.fillStyle(0xa855f7, 0.16 * pulse);
+      this.overlayGraphics.fillRect(x, y, w, h);
+      this.overlayGraphics.lineStyle(2, 0xd8b4fe, 0.85 * pulse);
+      this.overlayGraphics.strokeRect(x, y, w, h);
+      const cx = x + w / 2;
+      const cy = y + 14;
+      this.putLabel(cx, cy, 'LINGERING BREW', '#E9D5FF', '10px');
+    }
+
+    const usePng = this.visualStyle === 'pixel-art';
+    for (const wall of snap.walls) {
+      if (wall.row >= geom.rows) continue;
+      const rect = this.getCellRect({ row: wall.row, column: wall.column }, geom);
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2 + 2;
+      const ratio = wall.maxHp > 0 ? Phaser.Math.Clamp(wall.hp / wall.maxHp, 0, 1) : 0;
+      const wallKey =
+        ratio > 0.66
+          ? EFFECT_SPRITE_ASSETS.stone_wall_intact.key
+          : ratio > 0.33
+            ? EFFECT_SPRITE_ASSETS.stone_wall_cracked.key
+            : EFFECT_SPRITE_ASSETS.stone_wall_broken.key;
+      if (usePng && this.hasTexture(wallKey)) {
+        this.putUnit(cx, cy, wallKey, 74, 74, 1);
+      } else {
+        this.unitGraphics.fillStyle(ratio > 0.66 ? 0x94a3b8 : ratio > 0.33 ? 0x64748b : 0x475569, 1);
+        this.unitGraphics.fillRoundedRect(cx - 32, cy - 32, 64, 64, 6);
+        this.putLabel(cx, cy, 'WALL', '#F8FAFC', '11px');
+      }
+
+      const barW = 62;
+      const barX = cx - barW / 2;
+      const barY = rect.y + 8;
+      this.hudGraphics.fillStyle(0x020617, 0.92);
+      this.hudGraphics.fillRect(barX, barY, barW, 8);
+      this.hudGraphics.fillStyle(0x94a3b8, 1);
+      this.hudGraphics.fillRect(barX + 1, barY + 1, (barW - 2) * ratio, 6);
     }
   }
 
@@ -1049,6 +1177,20 @@ export class PlaytestScene extends Phaser.Scene {
       if (def.tier === 2) {
         this.putLabel(barX + barW + 10, barY + 4, 'T2', '#FACC15', '10px');
       }
+
+      const defTags = def.badges
+        .filter(
+          b =>
+            b.kind === 'tool' ||
+            b.kind === 'arrow' ||
+            b.kind === 'thorns' ||
+            b.kind === 'volley' ||
+            b.kind === 'smithing',
+        )
+        .map(b => b.label);
+      if (defTags.length > 0) {
+        this.putLabel(cx, rect.y + rect.h - 10, defTags.join(' '), '#BAE6FD', '9px');
+      }
     }
   }
 
@@ -1122,6 +1264,18 @@ export class PlaytestScene extends Phaser.Scene {
       if (enemy.isStunned) tags.push('STUN');
       if (enemy.slowPct > 0) tags.push('SLOW');
       if (enemy.burnCount > 0) tags.push(enemy.burnCount > 1 ? `BURN×${enemy.burnCount}` : 'BURN');
+      for (const badge of enemy.badges) {
+        if (
+          badge.kind === 'root' ||
+          badge.kind === 'seeded' ||
+          badge.kind === 'hooked' ||
+          badge.kind === 'bleed' ||
+          badge.kind === 'charted' ||
+          badge.kind === 'poison'
+        ) {
+          tags.push(badge.kind === 'charted' ? 'CHART' : badge.kind === 'poison' ? 'PSN' : badge.label);
+        }
+      }
       if (tags.length > 0) {
         this.putLabel(ex, ey + 36, tags.join(' '), '#FDE68A', '10px');
       }
@@ -1323,6 +1477,20 @@ export class PlaytestScene extends Phaser.Scene {
           this.putFx(cx + geom.cellW, cy, EFFECT_SPRITE_ASSETS.vfx_earth_crack.key, 120, 96, alpha, 0xf97316);
         } else if ((aid === 'pack_frenzy' || aid === 'alpha_howl') && usePng && this.hasTexture(EFFECT_SPRITE_ASSETS.vfx_howl_ring.key)) {
           this.putFx(cx, cy, EFFECT_SPRITE_ASSETS.vfx_howl_ring.key, aid === 'alpha_howl' ? geom.cellW * 2.4 : 96, aid === 'alpha_howl' ? geom.cellH * 2.4 : 96, alpha);
+        } else if (aid === 'wool_avalanche') {
+          const progress = Phaser.Math.Clamp(1 - flash.ttlMs / 1100, 0, 1);
+          const endX = geom.originX + (geom.cols - 0.35) * geom.cellW;
+          const curX = Phaser.Math.Linear(cx, endX, progress);
+          this.fxGraphics.fillStyle(0xf8fafc, 0.22 * alpha);
+          this.fxGraphics.fillRect(cx, rect.y + 8, Math.max(20, curX - cx), geom.cellH - 16);
+          const woolKey = EFFECT_SPRITE_ASSETS.wool_avalanche.key;
+          if (usePng && this.hasTexture(woolKey)) {
+            const woolSprite = this.putFx(curX, cy, woolKey, 76, 76, Math.min(1, alpha + 0.15));
+            woolSprite.setRotation(progress * Math.PI * 6);
+          } else {
+            this.fxGraphics.fillStyle(0xf8fafc, 0.9);
+            this.fxGraphics.fillRoundedRect(curX - 30, cy - 30, 60, 60, 8);
+          }
         } else {
           this.fxGraphics.lineStyle(3, flash.color, alpha);
           this.fxGraphics.strokeCircle(cx, cy, 48);
@@ -1385,6 +1553,15 @@ export class PlaytestScene extends Phaser.Scene {
         this.tool.freeSandbox
           ? `FREE SANDBOX PLACEMENT (${name}): Click any empty cell (0 EM, 0s CD) — Right-click to cancel`
           : `SUMMON / FUSE (${name}): Click empty cell to place, or click compatible Defender to Fuse — Right-click to cancel`,
+      );
+      return;
+    }
+    if (this.tool.kind === 'job-site-block') {
+      const blockName = this.tool.blockId.replace(/_/g, ' ').toUpperCase();
+      this.hintText.setText(
+        this.tool.freeSandbox
+          ? `JOB SITE BLOCK (${blockName}, FREE): Click any Villager to Fuse into Profession — Right-click to cancel`
+          : `JOB SITE BLOCK (${blockName}): Click any Villager to Fuse into Profession — Right-click to cancel`,
       );
       return;
     }

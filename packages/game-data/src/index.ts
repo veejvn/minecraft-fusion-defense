@@ -73,3 +73,14 @@ export {
   professionStatusSchema,
 } from './schemas/profession';
 export type { JobSiteBlock, ProfessionAbility, ProfessionDefender } from './schemas/profession';
+export {
+  PROFESSION_PROTOTYPE_DATA,
+  professionPrototypeDatasetSchema,
+  validateProfessionPrototypeDataset,
+} from './profession-dataset';
+export type {
+  JobSiteBlockData,
+  ProfessionAbilityData,
+  ProfessionDefenderData,
+  ProfessionPrototypeDataset,
+} from './profession-dataset';
