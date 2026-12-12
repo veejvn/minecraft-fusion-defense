@@ -24,11 +24,13 @@ export {
   EFFECT_SPRITE_ASSETS,
   ENEMY_SPRITE_ASSETS,
   ITEM_SPRITE_ASSETS,
+  JOB_SITE_BLOCK_SPRITE_ASSETS,
   MAP_TILE_ASSETS,
   OPTIONAL_TOOL_SPRITE_ASSETS,
   getDefenderAsset,
   getEffectAsset,
   getEnemyAsset,
+  getJobSiteBlockAsset,
   type SpriteAssetEntry,
 } from './assets/asset-manifest';
 

@@ -10,7 +10,7 @@ import {
   type FusionRecipeDefinition,
   type FusionSession,
 } from './fusion-session';
-import type { FusionCommand } from './fusion-state';
+import type { FusionCommand, FusionFailureReason } from './fusion-state';
 
 /** Validate whether two runtime entities can be fused without mutating battle state. */
 export function validateFusionAttempt(
@@ -56,7 +56,94 @@ export function validateFusionAttempt(
   return { ok: true, recipe, sourceCell: source.cell, targetCell: target.cell } as const;
 }
 
-/** Apply a fusion command (`fuse` or `summon-fuse`) inside TransactionEngine's staged state. */
+/**
+ * Defender + Item Fusion (`fuse-item`, T-16 Phase 2): consumes one Item from the battle's stock
+ * and replaces a living Defender whose definition matches the item recipe's input.
+ * Free of Energy cost; shares the Fusion Glove cooldown with `fuse`. All checks run before any mutation.
+ */
+function applyItemFusion(
+  battle: BattleState,
+  session: FusionSession,
+  combatSession: CombatSession | undefined,
+  command: Extract<FusionCommand, { type: 'fuse-item' }>,
+  eventId: string,
+  resourceSession?: ResourceSession,
+  tick?: number,
+): void {
+  const fusion = battle.fusion!;
+  const reject = (reason: FusionFailureReason) => {
+    fusion.outcome = { eventId, status: 'REJECTED', reason };
+  };
+
+  const recipe = session.itemRecipesByItemId[command.itemId];
+  if (!recipe) return reject('no-item-recipe');
+  if (!recipe.enabled || !recipe.unlocked) return reject('recipe-unavailable');
+
+  if (typeof command.targetId !== 'bigint' || command.targetId < 0n) {
+    throw new TypeError('Invalid fusion entity ID');
+  }
+
+  if (
+    resourceSession &&
+    resourceSession.fusionGloveCooldownSeconds > 0 &&
+    battle.resources &&
+    tick !== undefined
+  ) {
+    const readyTick = battle.resources.gloveCooldownUntilTick ?? 0;
+    if (tick < readyTick) return reject('glove-on-cooldown');
+  }
+
+  if ((fusion.itemStock?.[command.itemId] ?? 0) < 1) return reject('item-unavailable');
+
+  const target = battle.entities.get(command.targetId);
+  if (!target) return reject('target-not-found');
+  if (target.kind !== 'defender') return reject('invalid-target');
+  if (battle.occupancy[cellIndex(target.cell)] !== command.targetId) {
+    throw new Error('Inconsistent defender occupancy');
+  }
+  if (battle.combat) {
+    if (!combatSession) throw new Error('Combat session unavailable');
+    const targetCombat = battle.combat.entities.get(command.targetId);
+    if (!targetCombat || targetCombat.hp <= 0) return reject('entity-dead');
+  }
+  if (target.definitionId !== recipe.inputDefenderId) return reject('no-recipe');
+
+  fusion.itemStock![command.itemId] -= 1;
+
+  const targetCell: Cell = { row: target.cell.row, column: target.cell.column };
+  applyBattleCommand(battle, { type: 'remove', id: command.targetId });
+  if (battle.combat) unregisterCombatEntity(battle.combat, command.targetId);
+  cleanupEntityAbilityState(battle, command.targetId, 'fusion');
+
+  const outputEntityId = battle.nextEntityId;
+  applyBattleCommand(battle, {
+    type: 'add',
+    entity: { kind: 'defender', definitionId: recipe.outputDefenderId, cell: targetCell },
+  });
+  if (battle.combat && combatSession) {
+    registerCombatEntity(battle, combatSession, outputEntityId);
+  }
+
+  if (
+    resourceSession &&
+    resourceSession.fusionGloveCooldownSeconds > 0 &&
+    battle.resources &&
+    tick !== undefined
+  ) {
+    battle.resources.gloveCooldownUntilTick =
+      tick + deadline(resourceSession.fusionGloveCooldownSeconds, resourceSession.rate);
+  }
+
+  fusion.outcome = {
+    eventId,
+    status: 'APPLIED',
+    recipeId: recipe.id,
+    outputEntityId,
+    targetCell,
+  };
+}
+
+/** Apply a fusion command (`fuse`, `summon-fuse` or `fuse-item`) inside TransactionEngine's staged state. */
 export function applyFusionCommand(
   battle: BattleState,
   session: FusionSession,
@@ -71,8 +158,13 @@ export function applyFusionCommand(
   const fusion = battle.fusion;
   if (!fusion) throw new Error('Fusion state unavailable');
   if (battle.combat && !combatSession) throw new Error('Combat session unavailable');
-  if (!command || (command.type !== 'fuse' && command.type !== 'summon-fuse')) {
+  if (!command || (command.type !== 'fuse' && command.type !== 'summon-fuse' && command.type !== 'fuse-item')) {
     throw new TypeError('Unknown fusion command');
+  }
+
+  if (command.type === 'fuse-item') {
+    applyItemFusion(battle, session, combatSession, command, eventId, resourceSession, tick);
+    return;
   }
 
   if (command.type === 'summon-fuse') {

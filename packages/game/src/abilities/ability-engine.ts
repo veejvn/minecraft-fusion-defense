@@ -1,4 +1,4 @@
-import { BATTLEFIELD_COLUMNS, isLane, type Cell } from '../battlefield/grid';
+import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, cellIndex, isLane, type Cell } from '../battlefield/grid';
 import { selectDefenderTarget } from '../combat/combat-engine';
 import type { CombatSession, DefenderCombatDefinition } from '../combat/combat-session';
 import {
@@ -24,10 +24,12 @@ import {
   type AbilityCommand,
   type AbilityState,
   type AbilityValidationReason,
+  type ActiveCloud,
   type ActiveMultihitCadence,
   type ActiveProjectile,
   type ActiveRedirectAura,
   type ActiveShieldInstance,
+  type ActiveWall,
 } from './ability-state';
 
 const SHIELD_BREAK_EPSILON = 1e-12;
@@ -84,6 +86,17 @@ export interface DamagePipelineOptions {
   readonly armorPiercing?: boolean;
   readonly shieldPiercing?: boolean;
   readonly isRedirected?: boolean;
+  /**
+   * Damage over time, area pulses and reflections (T-16). Charted (+25%) only affects direct hits, so these set this.
+   */
+  readonly indirect?: boolean;
+}
+
+/** Charted (T-16 Cartographer): direct damage taken multiplier while the mark is active. */
+const CHARTED_DAMAGE_MULTIPLIER = 1.25;
+
+function hasActiveCharted(abilities: AbilityState | undefined, enemyId: EntityId): boolean {
+  return abilities?.statuses.some(s => s.kind === 'charted' && s.targetEntityId === enemyId && s.remainingTicks > 0) ?? false;
 }
 
 function compareEntityIds(a: EntityId, b: EntityId): number {
@@ -136,6 +149,10 @@ function absorbShieldsAndApplyHp(
   let remaining = amount;
   let absorbed = 0;
   const abilities = ctx.battle.abilities;
+  if (amount > 0) {
+    const hitCombat = ctx.combat.entities.get(targetId);
+    if (hitCombat) hitCombat.ticksSinceHit = 0;
+  }
 
   if (!shieldPiercing && abilities && remaining > 0) {
     const targetShields = abilities.shields
@@ -175,6 +192,48 @@ function absorbShieldsAndApplyHp(
   if (!Number.isFinite(nextHp)) throw new RangeError('Non-finite HP');
   targetCombat.hp = nextHp;
   return absorbed + (prevHp - nextHp);
+}
+
+/** True when `cell` lies within `radius` cells (Chebyshev) of `center`. */
+function cellWithin(center: { row: number; column: number }, cell: { row: number; column: number }, radius: number): boolean {
+  return Math.abs(cell.row - center.row) <= radius && Math.abs(cell.column - center.column) <= radius;
+}
+
+/** Living Defenders inside the area around `center`, in ascending EntityId order (owner included). */
+function livingDefendersInArea(
+  battle: BattleWithAbilities,
+  combat: CombatState,
+  center: { row: number; column: number },
+  radius: number,
+): EntityId[] {
+  const ids: EntityId[] = [];
+  for (const [id, entity] of battle.entities) {
+    if (entity.kind !== 'defender' || !cellWithin(center, entity.cell, radius)) continue;
+    if ((combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+    ids.push(id);
+  }
+  return ids.sort(compareEntityIds);
+}
+
+/**
+ * Forged Plating Armor (T-16 Armorer) received by a Defender: the strongest Armorer 3x3 aura covering it,
+ * doubled while the Defender has an active Blast Forge.
+ */
+function getForgedPlatingArmor(ctx: AbilityDamageContext, targetId: EntityId, targetCell: Cell): number {
+  let best = 0;
+  for (const [id, entity] of ctx.battle.entities) {
+    if (entity.kind !== 'defender') continue;
+    const value = ctx.session.defendersById[entity.definitionId]?.forgedPlatingArmor ?? 0;
+    if (value <= best) continue;
+    if ((ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+    if (!cellWithin(entity.cell, targetCell, 1)) continue;
+    best = value;
+  }
+  if (best === 0) return 0;
+  const blastForge = ctx.battle.abilities?.statuses.some(
+    s => s.kind === 'blast-forge' && s.targetEntityId === targetId && s.remainingTicks > 0,
+  ) ?? false;
+  return blastForge ? best * 2 : best;
 }
 
 function findNearestRedirectAura(
@@ -238,7 +297,10 @@ export function applyDamagePipeline(
 
   let dmg = rawDamage;
   if (!options.armorPiercing) {
-    dmg = Math.max(0, dmg - (mitigation?.armor ?? 0));
+    const plating = targetEntity.kind === 'defender'
+      ? getForgedPlatingArmor(ctx, targetId, targetEntity.cell)
+      : 0;
+    dmg = Math.max(0, dmg - (mitigation?.armor ?? 0) - plating);
   }
   if (options.damageType === 'fire') {
     const fireRes = Math.max(0, Math.min(1, mitigation?.fireResistancePct ?? 0));
@@ -246,6 +308,9 @@ export function applyDamagePipeline(
   }
   if (targetEntity.kind === 'enemy') {
     dmg *= getEnemyDamageTakenMultiplier(ctx.battle.abilities, targetId);
+    if (!options.indirect && hasActiveCharted(ctx.battle.abilities, targetId)) {
+      dmg *= CHARTED_DAMAGE_MULTIPLIER;
+    }
   }
   if (!Number.isFinite(dmg)) throw new RangeError('Non-finite mitigated damage');
   if (dmg === 0) return { hitConfirmed: true, damageApplied: 0 };
@@ -553,6 +618,17 @@ export function applyStatusToTarget(
   if (!targetEntity || !targetCombat || targetCombat.hp <= 0) return;
 
   const rate = ctx.abilitySession?.rate ?? ctx.session.rate;
+
+  if (spec.kind === 'seeded') {
+    applySeedStack(ctx, abilities, targetId, sourceId, abilityId, spec, sourceAttackDamage, rate);
+    return;
+  }
+
+  if (spec.kind === 'bleed') {
+    applyBleedStack(abilities, targetId, sourceId, abilityId, spec, rate);
+    return;
+  }
+
   let durationTicks = 0;
   let slowPct: number | undefined;
   let damageTakenBonusPct: number | undefined;
@@ -560,6 +636,7 @@ export function applyStatusToTarget(
   let burnTickIntervalTicks: number | undefined;
   let attackSpeedBonusPct: number | undefined;
   let attackDamageBonusPct: number | undefined;
+  let reflectPct: number | undefined;
 
   switch (spec.kind) {
     case 'slow':
@@ -567,7 +644,16 @@ export function applyStatusToTarget(
       slowPct = spec.slowPct;
       break;
     case 'stun':
+    case 'root':
+    case 'volley':
+    case 'blast-forge':
+    case 'smithing':
+    case 'charted':
       durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
+      break;
+    case 'thorns':
+      durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
+      reflectPct = spec.reflectPct;
       break;
     case 'vulnerable':
       durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
@@ -588,6 +674,7 @@ export function applyStatusToTarget(
       break;
     }
     case 'burn':
+    case 'poison':
       durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
       burnTickIntervalTicks = Math.max(
         1,
@@ -604,17 +691,29 @@ export function applyStatusToTarget(
       break;
   }
 
+  // Enchanting Aura (T-16 Librarian): statuses an ally applies to an Enemy inside a Librarian 3x3 last longer.
+  // Hooked (fishing line) never reaches this path; it is applied by the Fisherman's hook directly.
+  if (targetEntity.kind === 'enemy' && durationTicks > 0) {
+    const multiplier = findEnchantingAuraMultiplier(ctx, sourceId);
+    if (multiplier > 1) durationTicks = Math.ceil(durationTicks * multiplier);
+  }
+
+  // Charted is one mark per Enemy: any source refreshes it, keeping the longer remaining duration.
   const existing = abilities.statuses.find(
     status =>
       status.targetEntityId === targetId &&
-      status.sourceEntityId === sourceId &&
-      status.abilityId === abilityId &&
-      status.kind === spec.kind,
+      (spec.kind === 'charted'
+        ? status.kind === 'charted'
+        : status.sourceEntityId === sourceId &&
+          status.abilityId === abilityId &&
+          status.kind === spec.kind),
   );
 
   if (existing) {
     existing.version += 1;
-    existing.remainingTicks = durationTicks;
+    existing.remainingTicks = spec.kind === 'charted'
+      ? Math.max(existing.remainingTicks, durationTicks)
+      : durationTicks;
     existing.isZoneDerived = false;
     existing.zoneShieldId = undefined;
     existing.slowPct = slowPct;
@@ -624,6 +723,7 @@ export function applyStatusToTarget(
     existing.burnNextTickRemaining = burnTickIntervalTicks;
     existing.attackSpeedBonusPct = attackSpeedBonusPct;
     existing.attackDamageBonusPct = attackDamageBonusPct;
+    existing.reflectPct = reflectPct;
     return;
   }
 
@@ -643,6 +743,97 @@ export function applyStatusToTarget(
       : {}),
     ...(attackSpeedBonusPct !== undefined ? { attackSpeedBonusPct } : {}),
     ...(attackDamageBonusPct !== undefined ? { attackDamageBonusPct } : {}),
+    ...(reflectPct !== undefined ? { reflectPct } : {}),
+  });
+}
+
+/**
+ * Seeded (T-16 Farmer): one shared stack pool per target, independent of source. Each hit adds a stack and
+ * refreshes the mark's duration; reaching `stacksToRoot` consumes the pool and applies Root instead.
+ */
+/**
+ * Bleeding Cut (T-16 Shepherd): one stack per application on the target, shared across sources. Every application
+ * refreshes the duration; stacks stop at the spec's `maxStacks`.
+ */
+function applyBleedStack(
+  abilities: AbilityState,
+  targetId: EntityId,
+  sourceId: EntityId,
+  abilityId: string,
+  spec: Extract<AttachedStatusSpec, { kind: 'bleed' }>,
+  rate: number,
+): void {
+  const durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
+  const existing = abilities.statuses.find(s => s.targetEntityId === targetId && s.kind === 'bleed');
+  if (existing) {
+    existing.version += 1;
+    existing.bleedStacks = Math.min(spec.maxStacks, (existing.bleedStacks ?? 0) + 1);
+    existing.remainingTicks = durationTicks;
+    existing.bleedDamagePerStack = spec.damagePerStackPerSecond;
+    existing.bleedMovingMultiplier = spec.movingMultiplier;
+    existing.bleedMaxStacks = spec.maxStacks;
+    return;
+  }
+  const intervalTicks = ticksFromSeconds(1, rate);
+  abilities.statuses.push({
+    statusId: abilities.nextEffectId++,
+    version: 1,
+    targetEntityId: targetId,
+    sourceEntityId: sourceId,
+    abilityId,
+    kind: 'bleed',
+    remainingTicks: durationTicks,
+    bleedStacks: 1,
+    bleedDamagePerStack: spec.damagePerStackPerSecond,
+    bleedMovingMultiplier: spec.movingMultiplier,
+    bleedMaxStacks: spec.maxStacks,
+    burnTickIntervalTicks: intervalTicks,
+    burnNextTickRemaining: intervalTicks,
+  });
+}
+
+function applySeedStack(
+  ctx: ProjectileCrossingContext,
+  abilities: AbilityState,
+  targetId: EntityId,
+  sourceId: EntityId,
+  abilityId: string,
+  spec: Extract<AttachedStatusSpec, { kind: 'seeded' }>,
+  sourceAttackDamage: number,
+  rate: number,
+): void {
+  const seeded = abilities.statuses.find(s => s.targetEntityId === targetId && s.kind === 'seeded');
+  const stacks = (seeded?.seedStacks ?? 0) + 1;
+
+  if (stacks >= spec.stacksToRoot) {
+    if (seeded) abilities.statuses.splice(abilities.statuses.indexOf(seeded), 1);
+    applyStatusToTarget(
+      ctx,
+      targetId,
+      sourceId,
+      abilityId,
+      { kind: 'root', durationSeconds: spec.rootDurationSeconds },
+      sourceAttackDamage,
+    );
+    return;
+  }
+
+  const durationTicks = ticksFromSeconds(spec.durationSeconds, rate);
+  if (seeded) {
+    seeded.version += 1;
+    seeded.remainingTicks = durationTicks;
+    seeded.seedStacks = stacks;
+    return;
+  }
+  abilities.statuses.push({
+    statusId: abilities.nextEffectId++,
+    version: 1,
+    targetEntityId: targetId,
+    sourceEntityId: sourceId,
+    abilityId,
+    kind: 'seeded',
+    remainingTicks: durationTicks,
+    seedStacks: stacks,
   });
 }
 
@@ -726,6 +917,8 @@ function hasEligibleTarget(
   switch (ability.targetScope) {
     case 'self':
     case 'ally-3x3':
+    case 'area-3x3-two-cells-ahead':
+    case 'column-ahead':
       return true;
     case 'same-lane-enemies':
     case 'highest-hp-same-lane':
@@ -746,6 +939,7 @@ function hasEligibleTarget(
     case 'all-enemies':
     case 'area-3x3-closest-enemy':
     case 'first-enemy-per-lane':
+    case 'closest-to-base-all-lanes':
       return listLivingEnemyIds(ctx.battle, ctx.combat).length > 0;
     case 'area-3x3-self':
       return listLivingEnemyIdsInArea(ctx.battle, ctx.combat, defenderCell, 1).length > 0;
@@ -1176,6 +1370,266 @@ function executeImmediateEffect(
       if (frontSlowZone) syncGlacialSlowZones(ctx.battle, ctx.combat);
       return;
     }
+    case 'echo-of-knowledge': {
+      // Replay the latest recorded ally ability from the Librarian's cell with the original Attack Damage.
+      const last = abilities.lastEcho;
+      const replay = last ? ctx.abilitySession.abilitiesById[last.abilityId] : undefined;
+      if (last && replay) {
+        for (let i = 0; i < replay.effects.length; i++) {
+          executeImmediateEffect(
+            ctx,
+            ownerId,
+            ownerCell,
+            ownerMaxHp,
+            replay,
+            replay.effects[i],
+            i,
+            activationId,
+            last.attackDamage,
+          );
+        }
+        return;
+      }
+      // Default: pages fly at the lane's Enemy closest to base.
+      let target: EntityId | null = null;
+      let targetPosition = Infinity;
+      for (const enemyId of listLivingEnemyIds(ctx.battle, ctx.combat, ownerCell.row)) {
+        const e = ctx.battle.entities.get(enemyId);
+        if (e?.kind === 'enemy' && e.position < targetPosition) {
+          targetPosition = e.position;
+          target = enemyId;
+        }
+      }
+      if (target === null) return;
+      for (let page = 0; page < effect.defaultPages; page++) {
+        applyDamagePipeline(ctx, target, attackDamage * effect.defaultDamageMultiplier, { damageType: 'physical' });
+      }
+      return;
+    }
+    case 'hunt-strike': {
+      const topId = findHighestHpEnemyInLane(ctx.battle, ctx.combat, ownerCell.row);
+      if (topId === null) return;
+      const top = ctx.battle.entities.get(topId);
+      if (!top || top.kind !== 'enemy') return;
+      const rawDamage = attackDamage * effect.damageMultiplier;
+      const targets = listLivingEnemyIds(ctx.battle, ctx.combat, top.lane).filter(id => {
+        const e = ctx.battle.entities.get(id);
+        return e?.kind === 'enemy' && Math.abs(e.position - top.position) <= effect.splashCells;
+      });
+      for (const enemyId of targets) {
+        const res = applyDamagePipeline(ctx, enemyId, rawDamage, { damageType: 'physical' });
+        if (res.hitConfirmed && (ctx.combat.entities.get(enemyId)?.hp ?? 1) <= 0) {
+          grantBloodthirstStack(ctx.battle, ctx.session, ownerId);
+        }
+      }
+      return;
+    }
+    case 'butcher-return': {
+      // Two passes over the lane; a dead Enemy is skipped by primeCutHit, and no bounce happens here.
+      const rawDamage = attackDamage * effect.damageMultiplier;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const enemyId of listLivingEnemyIds(ctx.battle, ctx.combat, ownerCell.row)) {
+          primeCutHit(ctx, ownerId, enemyId, rawDamage);
+        }
+      }
+      return;
+    }
+    case 'wool-avalanche': {
+      // Shepherd: Enemies at or ahead of the caster in its lane. The nearest-to-spawn Enemy moves first so
+      // pushed Enemies never overlap the ones behind them.
+      const ids = listLivingEnemyIdsAhead(ctx.battle, ctx.combat, ownerCell);
+      const positionOf = (id: EntityId): number => {
+        const entity = ctx.battle.entities.get(id);
+        return entity?.kind === 'enemy' ? entity.position : Number.NEGATIVE_INFINITY;
+      };
+      ids.sort((a, b) => positionOf(b) - positionOf(a));
+      for (const enemyId of ids) {
+        const enemy = ctx.battle.entities.get(enemyId);
+        if (!enemy || enemy.kind !== 'enemy') continue;
+        const enemyDef = ctx.session.enemiesById[enemy.definitionId];
+        if (enemyDef?.knockbackResistant) {
+          applyDamagePipeline(ctx, enemyId, attackDamage * effect.bossDamageMultiplier, { damageType: 'physical' });
+          continue;
+        }
+        applyDamagePipeline(ctx, enemyId, attackDamage * effect.damageMultiplier, { damageType: 'physical' });
+        const cState = ctx.combat.entities.get(enemyId);
+        if (!cState || cState.hp <= 0) continue;
+        // Stops at the lane's end column or in front of the first Stone Wall ahead of it.
+        let limit = Math.min(enemy.position + effect.pushCells, effect.endColumn);
+        for (const wall of abilities.walls) {
+          if (wall.lane === enemy.lane && wall.hp > 0 && wall.column >= enemy.position) {
+            limit = Math.min(limit, wall.column);
+          }
+        }
+        if (limit <= enemy.position) continue;
+        // A pushed Enemy's fishing line snaps.
+        filterInPlace(abilities.statuses, s => !(s.kind === 'hooked' && s.targetEntityId === enemyId));
+        ctx.battle.entities.set(enemyId, { ...enemy, position: limit });
+        cState.moveAnchorX = limit;
+        cState.movedTicks = 0;
+        cState.displacedTicks = 1;
+      }
+      return;
+    }
+    case 'stone-wall': {
+      // Mason: a standing wall is refilled and refreshed instead of placing a new column.
+      const standing = abilities.walls.filter(w => w.ownerId === ownerId);
+      const lifetimeTicks = ticksFromSeconds(effect.durationSeconds, ctx.abilitySession.rate);
+      if (standing.length > 0) {
+        for (const wall of standing) {
+          wall.maxHp = effect.maxHp;
+          wall.hp = effect.maxHp;
+          wall.remainingTicks = lifetimeTicks;
+        }
+        return;
+      }
+      const column = findFreeWallColumn(ctx.battle, ctx.combat, ownerCell);
+      if (column === null) return;
+      for (let lane = 0; lane < BATTLEFIELD_ROWS; lane++) {
+        if (ctx.battle.occupancy[cellIndex({ row: lane, column })] !== null) continue;
+        if (isEnemyStandingIn(ctx.battle, ctx.combat, lane, column)) continue;
+        abilities.walls.push({
+          wallId: abilities.nextEffectId++,
+          ownerId,
+          abilityId: ability.id,
+          lane,
+          column,
+          hp: effect.maxHp,
+          maxHp: effect.maxHp,
+          remainingTicks: lifetimeTicks,
+        });
+      }
+      return;
+    }
+    case 'cloud': {
+      const lifetimeTicks = ticksFromSeconds(effect.durationSeconds, ctx.abilitySession.rate);
+      const pulseTicks = ticksFromSeconds(effect.pulseIntervalSeconds, ctx.abilitySession.rate);
+      abilities.clouds.push({
+        cloudId: abilities.nextEffectId++,
+        ownerId,
+        abilityId: ability.id,
+        lane: ownerCell.row,
+        centerColumn: Math.min(BATTLEFIELD_COLUMNS, ownerCell.column + effect.forwardCells),
+        allyHealPerPulse: effect.allyHealPerPulse,
+        enemyDamageMultiplier: effect.enemyDamageMultiplier,
+        pulseIntervalTicks: pulseTicks,
+        pulseTicksRemaining: pulseTicks,
+        remainingTicks: lifetimeTicks,
+      });
+      return;
+    }
+    case 'cauldron-dip': {
+      // Leatherworker's own Padded Layer config supplies the decay rule for shields it refills here.
+      const ownerEntity = ctx.battle.entities.get(ownerId);
+      const paddedCfg = ownerEntity?.kind === 'defender'
+        ? ctx.session.defendersById[ownerEntity.definitionId]?.paddedLayer
+        : undefined;
+      const rate = ctx.abilitySession.rate;
+      const pauseTicks = ticksFromSeconds(effect.decayPauseSeconds, rate);
+      for (const allyId of livingDefendersInArea(ctx.battle, ctx.combat, ownerCell, 1)) {
+        const allyMaxHp = ctx.combat.entities.get(allyId)!.maxHp;
+        const dipAmount = allyMaxHp * effect.shieldMaxHpPct;
+        abilities.shields.push({
+          shieldId: abilities.nextEffectId++,
+          creationOrder: abilities.nextShieldOrder++,
+          ownerId: allyId,
+          abilityId: ability.id,
+          amount: dipAmount,
+          maxAmount: dipAmount,
+          expiresInTicks: ticksFromSeconds(effect.durationSeconds, rate),
+        });
+        if (!paddedCfg) continue;
+        const existing = findPaddedShield(abilities, allyId);
+        if (existing) {
+          existing.amount = effect.paddedRefill;
+          existing.maxAmount = effect.paddedRefill;
+          existing.decayPausedTicks = pauseTicks;
+          existing.decay = paddedDecayFor(paddedCfg, rate);
+        } else if (effect.paddedRefill > 0) {
+          abilities.shields.push({
+            shieldId: abilities.nextEffectId++,
+            creationOrder: abilities.nextShieldOrder++,
+            ownerId: allyId,
+            abilityId: PADDED_LAYER_ABILITY_ID,
+            amount: effect.paddedRefill,
+            maxAmount: effect.paddedRefill,
+            decayPausedTicks: pauseTicks,
+            decay: paddedDecayFor(paddedCfg, rate),
+          });
+        }
+      }
+      return;
+    }
+    case 'vine-patch': {
+      // Harvest Growth: one patch per lane, one cell toward base from the lane's first (closest-to-base)
+      // Enemy. Lanes without Enemies use column 6. The design's random 0-1 cell offset is not applied
+      // because the ability context carries no RNG (deferred; see T-16 plan).
+      const lifetimeTicks = ticksFromSeconds(effect.durationSeconds, ctx.abilitySession.rate);
+      for (let lane = 0; lane < BATTLEFIELD_ROWS; lane++) {
+        let first: { position: number } | null = null;
+        for (const entity of ctx.battle.entities.values()) {
+          if (entity.kind !== 'enemy' || entity.lane !== lane) continue;
+          if ((ctx.combat.entities.get(entity.id)?.hp ?? 0) <= 0) continue;
+          if (first === null || entity.position < first.position) first = entity;
+        }
+        const column = first === null ? 6 : Math.max(0, Math.floor(first.position) - 1);
+        abilities.vinePatches.push({
+          patchId: abilities.nextEffectId++,
+          ownerId,
+          abilityId: ability.id,
+          lane,
+          column,
+          rootSeconds: effect.rootSeconds,
+          remainingTicks: lifetimeTicks,
+          rootedEnemyIds: [],
+        });
+      }
+      return;
+    }
+    case 'pull': {
+      // Deep Sea Catch: closest-to-base Enemies across all lanes, nearest-first (position, then id).
+      const candidates = [...ctx.battle.entities.values()]
+        .flatMap(entity =>
+          entity.kind === 'enemy' && (ctx.combat.entities.get(entity.id)?.hp ?? 0) > 0 ? [entity] : [],
+        )
+        .sort((a, b) => a.position - b.position || compareEntityIds(a.id, b.id))
+        .slice(0, effect.count);
+      const lane = ownerCell.row;
+      let column = ownerCell.column + effect.anchorColumnOffset;
+      for (const enemy of candidates) {
+        // Next free cell toward spawn; beyond the grid the pull uses the off-grid column 10.
+        // Walls (T-16 Mason) are not valid landing cells either.
+        while (
+          column < BATTLEFIELD_COLUMNS &&
+          (ctx.battle.occupancy[cellIndex({ row: lane, column })] !== null ||
+            isCellWalled(abilities, { row: lane, column }))
+        ) {
+          column++;
+        }
+        const position = Math.min(column, BATTLEFIELD_COLUMNS) + 0.5;
+        ctx.battle.entities.set(enemy.id, { ...enemy, lane, position } as typeof enemy);
+        const enemyCombat = ctx.combat.entities.get(enemy.id)!;
+        enemyCombat.moveAnchorX = position;
+        enemyCombat.movedTicks = 0;
+        column++;
+
+        const res = applyDamagePipeline(ctx, enemy.id, attackDamage * effect.damageMultiplier, {
+          damageType: effect.damageType,
+        });
+        if (res.hitConfirmed) {
+          abilities.statuses.push({
+            statusId: abilities.nextEffectId++,
+            version: 1,
+            targetEntityId: enemy.id,
+            sourceEntityId: ownerId,
+            abilityId: ability.id,
+            kind: 'hooked',
+            remainingTicks: ticksFromSeconds(effect.hookedSeconds, ctx.abilitySession.rate),
+          });
+        }
+      }
+      return;
+    }
     case 'redirect': {
       const durationTicks = ticksFromSeconds(effect.durationSeconds, ctx.abilitySession.rate);
       const existing = abilities.redirects.find(
@@ -1360,6 +1814,7 @@ export function applyAbilityCommand(
 
   const activationId = abilities.nextEffectId++;
   const attackDamage = getDefenderAttackDamage(battle, session, command.defenderId);
+  recordAllyActivation(ctx, command.defenderId, ability.id, attackDamage);
 
   for (let i = 0; i < ability.effects.length; i++) {
     executeImmediateEffect(
@@ -1523,7 +1978,24 @@ function advanceStatuses(ctx: AbilityEngineContext): void {
     if (status.isZoneDerived) return true;
     status.remainingTicks -= 1;
 
-    if (status.kind === 'burn') {
+    if (status.kind === 'bleed') {
+      status.burnNextTickRemaining = (status.burnNextTickRemaining ?? 1) - 1;
+      if (status.burnNextTickRemaining <= 0) {
+        const targetCombat = ctx.combat.entities.get(status.targetEntityId);
+        if (targetCombat && targetCombat.hp > 0) {
+          // Moving (walking, or just pushed by Wool Avalanche) doubles the whole tick; Armor does not reduce it.
+          const moving = (targetCombat.movedTicks ?? 0) > 0 || (targetCombat.displacedTicks ?? 0) > 0;
+          const multiplier = moving ? (status.bleedMovingMultiplier ?? 1) : 1;
+          const amount = (status.bleedStacks ?? 0) * (status.bleedDamagePerStack ?? 0) * multiplier;
+          applyDamagePipeline(ctx, status.targetEntityId, amount, {
+            damageType: 'physical',
+            armorPiercing: true,
+            indirect: true,
+          });
+        }
+        status.burnNextTickRemaining = status.burnTickIntervalTicks ?? 1;
+      }
+    } else if (status.kind === 'burn' || status.kind === 'poison') {
       status.burnNextTickRemaining = (status.burnNextTickRemaining ?? 1) - 1;
       if (status.burnNextTickRemaining <= 0) {
         const targetCombat = ctx.combat.entities.get(status.targetEntityId);
@@ -1532,7 +2004,7 @@ function advanceStatuses(ctx: AbilityEngineContext): void {
             ctx,
             status.targetEntityId,
             status.burnDamagePerTick ?? 0,
-            { damageType: 'fire' },
+            { damageType: status.kind === 'poison' ? 'physical' : 'fire', indirect: true },
           );
         }
         status.burnNextTickRemaining = status.burnTickIntervalTicks ?? 1;
@@ -1541,6 +2013,10 @@ function advanceStatuses(ctx: AbilityEngineContext): void {
 
     return status.remainingTicks > 0;
   });
+  // Displacement only counts as "moving" for the tick right after a Wool Avalanche push (see Bleed above).
+  for (const cState of ctx.combat.entities.values()) {
+    if ((cState.displacedTicks ?? 0) > 0) cState.displacedTicks = (cState.displacedTicks ?? 0) - 1;
+  }
 }
 
 /**
@@ -1564,6 +2040,7 @@ export function stepAbilityTickPhase(
   advanceCadences(ctx);
   advanceProjectiles(ctx);
   syncGlacialSlowZones(battle, combat);
+  markNewEnemiesCharted(ctx);
   advanceStatuses(ctx);
 
   filterInPlace(abilities.redirects, redirect => {
@@ -1571,5 +2048,408 @@ export function stepAbilityTickPhase(
     return redirect.remainingTicks > 0;
   });
 
+  advanceVinePatches(ctx);
+  advanceHitTimers(ctx);
+  advanceShieldTimers(ctx);
+  advancePassivePulses(ctx);
+  advanceClouds(ctx);
+  advanceWalls(abilities);
+
   resolveCombatDeaths(battle, combat, enqueueReward);
+}
+
+/** Stone Wall cells (T-16 Mason) last `remainingTicks`, and drop out once their HP is gone or time runs out. */
+function advanceWalls(abilities: AbilityState): void {
+  filterInPlace(abilities.walls, wall => {
+    wall.remainingTicks -= 1;
+    return wall.remainingTicks > 0 && wall.hp > 0;
+  });
+}
+
+/** True when a standing Stone Wall cell occupies `cell`. Walls are not occupancy entries, so summon and move check this. */
+export function isCellWalled(abilities: AbilityState | undefined, cell: Cell): boolean {
+  return abilities?.walls.some(w => w.lane === cell.row && w.column === cell.column && w.hp > 0) ?? false;
+}
+
+/**
+ * The stopping X for an Enemy walking toward base: the right edge of the nearest standing wall in its lane that
+ * lies behind it (column + 1 <= position). Undefined when no wall blocks it.
+ */
+export function findWallBlockingEnemy(
+  abilities: AbilityState | undefined,
+  lane: number,
+  position: number,
+): { readonly stopX: number; readonly wall: ActiveWall } | undefined {
+  let best: ActiveWall | undefined;
+  for (const wall of abilities?.walls ?? []) {
+    if (wall.lane !== lane || wall.hp <= 0) continue;
+    if (wall.column + 1 > position) continue;
+    if (best === undefined || wall.column > best.column) best = wall;
+  }
+  return best === undefined ? undefined : { stopX: best.column + 1, wall: best };
+}
+
+/** Column where a Stone Wall would stand: first column ahead of the caster whose lane cell is clear. */
+function findFreeWallColumn(battle: BattleWithAbilities, combat: CombatState, ownerCell: Cell): number | null {
+  for (let column = ownerCell.column + 1; column < BATTLEFIELD_COLUMNS; column++) {
+    if (battle.occupancy[cellIndex({ row: ownerCell.row, column })] !== null) continue;
+    if (isEnemyStandingIn(battle, combat, ownerCell.row, column)) continue;
+    return column;
+  }
+  return null;
+}
+
+/** True when a living Enemy stands in the cell (lane, floor(position) === column). */
+function isEnemyStandingIn(battle: BattleWithAbilities, combat: CombatState, lane: number, column: number): boolean {
+  for (const [id, entity] of battle.entities) {
+    if (entity.kind !== 'enemy' || entity.lane !== lane) continue;
+    if (Math.floor(entity.position) !== column) continue;
+    const cState = combat.entities.get(id);
+    if (cState && cState.hp > 0) return true;
+  }
+  return false;
+}
+
+/** Ability id used for Padded Layer shields, which come from a passive rather than an activated ability. */
+export const PADDED_LAYER_ABILITY_ID = 'padded_layer';
+
+function healCombat(combat: CombatState, id: EntityId, amount: number): void {
+  const cs = combat.entities.get(id);
+  if (!cs || cs.hp <= 0) return;
+  cs.hp = Math.min(cs.maxHp, cs.hp + amount);
+}
+
+function findPaddedShield(abilities: AbilityState, allyId: EntityId): ActiveShieldInstance | undefined {
+  return abilities.shields.find(s => s.ownerId === allyId && s.abilityId === PADDED_LAYER_ABILITY_ID);
+}
+
+function paddedDecayFor(
+  cfg: { readonly idleSeconds: number; readonly decayPerSecond: number },
+  rate: number,
+): { readonly afterIdleTicks: number; readonly perTick: number } {
+  return { afterIdleTicks: ticksFromSeconds(cfg.idleSeconds, rate), perTick: cfg.decayPerSecond / rate };
+}
+
+/** Regeneration Aura pulse (T-16 Cleric): heal the lowest-% living ally in the 3x3 (owner included). */
+function pulseRegenAura(ctx: AbilityEngineContext, ownerCell: Cell, healPerPulse: number): void {
+  let best: { id: EntityId; ratio: number } | null = null;
+  for (const id of livingDefendersInArea(ctx.battle, ctx.combat, ownerCell, 1)) {
+    const cs = ctx.combat.entities.get(id)!;
+    if (cs.hp >= cs.maxHp) continue;
+    const ratio = cs.hp / cs.maxHp;
+    if (best === null || ratio < best.ratio || (ratio === best.ratio && id < best.id)) best = { id, ratio };
+  }
+  if (best !== null) healCombat(ctx.combat, best.id, healPerPulse);
+}
+
+/**
+ * Padded Layer pulse (T-16 Leatherworker): one ally in the 3x3 gains `shieldAmount` up to `maxShield`.
+ * Priority: recently hit allies, then the least Padded Shield, then the lowest HP %, then lowest id.
+ */
+function pulsePaddedLayer(
+  ctx: AbilityEngineContext,
+  ownerCell: Cell,
+  cfg: { readonly shieldAmount: number; readonly maxShield: number; readonly idleSeconds: number; readonly decayPerSecond: number },
+): void {
+  const abilities = ctx.battle.abilities!;
+  const rate = ctx.abilitySession.rate;
+  const recentWindow = ticksFromSeconds(2, rate);
+  const decay = paddedDecayFor(cfg, rate);
+
+  type Candidate = { id: EntityId; hit: boolean; shield: number; ratio: number };
+  const candidates: Candidate[] = [];
+  for (const id of livingDefendersInArea(ctx.battle, ctx.combat, ownerCell, 1)) {
+    const cs = ctx.combat.entities.get(id)!;
+    const shield = findPaddedShield(abilities, id)?.amount ?? 0;
+    if (shield >= cfg.maxShield) continue;
+    candidates.push({
+      id,
+      hit: cs.ticksSinceHit !== undefined && cs.ticksSinceHit <= recentWindow,
+      shield,
+      ratio: cs.hp / cs.maxHp,
+    });
+  }
+  if (candidates.length === 0) return;
+  candidates.sort((a, b) =>
+    Number(b.hit) - Number(a.hit) || a.shield - b.shield || a.ratio - b.ratio || compareEntityIds(a.id, b.id),
+  );
+
+  const chosen = candidates[0];
+  const grant = Math.min(cfg.shieldAmount, cfg.maxShield - chosen.shield);
+  const existing = findPaddedShield(abilities, chosen.id);
+  if (existing) {
+    existing.amount += grant;
+    existing.maxAmount = cfg.maxShield;
+    existing.decay = decay;
+  } else {
+    abilities.shields.push({
+      shieldId: abilities.nextEffectId++,
+      creationOrder: abilities.nextShieldOrder++,
+      ownerId: chosen.id,
+      abilityId: PADDED_LAYER_ABILITY_ID,
+      amount: grant,
+      maxAmount: cfg.maxShield,
+      decay,
+    });
+  }
+}
+
+/** Per-defender passive pulses (T-16): Regeneration Aura (Cleric) or Padded Layer (Leatherworker). */
+function advancePassivePulses(ctx: AbilityEngineContext): void {
+  const rate = ctx.abilitySession.rate;
+  for (const [id, entity] of ctx.battle.entities) {
+    if (entity.kind !== 'defender') continue;
+    const cs = ctx.combat.entities.get(id);
+    if (!cs || cs.hp <= 0) continue;
+    const def = ctx.session.defendersById[entity.definitionId];
+    const interval = def?.regenAura?.intervalSeconds ?? def?.paddedLayer?.intervalSeconds;
+    if (interval === undefined) continue;
+    const intervalTicks = ticksFromSeconds(interval, rate);
+    cs.passiveTicks = (cs.passiveTicks ?? intervalTicks) - 1;
+    if (cs.passiveTicks > 0) continue;
+    cs.passiveTicks = intervalTicks;
+    if (def.regenAura) {
+      pulseRegenAura(ctx, entity.cell, def.regenAura.healPerPulse);
+    } else if (def.paddedLayer) {
+      pulsePaddedLayer(ctx, entity.cell, def.paddedLayer);
+    }
+  }
+}
+
+/** Count ticks since each entity was last hit (undefined stays undefined until the first hit). */
+function advanceHitTimers(ctx: AbilityEngineContext): void {
+  for (const cs of ctx.combat.entities.values()) {
+    if (cs.ticksSinceHit !== undefined) cs.ticksSinceHit += 1;
+  }
+}
+
+/** Expire timed Shields and apply Padded Layer decay (suspended while Cauldron Dip pauses it). */
+function advanceShieldTimers(ctx: AbilityEngineContext): void {
+  const abilities = ctx.battle.abilities!;
+  filterInPlace(abilities.shields, shield => {
+    if (shield.expiresInTicks !== undefined) {
+      shield.expiresInTicks -= 1;
+      if (shield.expiresInTicks <= 0) return false;
+    }
+    if (shield.decayPausedTicks !== undefined && shield.decayPausedTicks > 0) {
+      shield.decayPausedTicks -= 1;
+    } else if (shield.decay) {
+      const idle = ctx.combat.entities.get(shield.ownerId)?.ticksSinceHit;
+      if (idle === undefined || idle >= shield.decay.afterIdleTicks) {
+        shield.amount = Math.max(0, shield.amount - shield.decay.perTick);
+      }
+    }
+    return shield.amount > SHIELD_BREAK_EPSILON;
+  });
+}
+
+/** Lingering Brew (T-16 Cleric): each pulse heals allies and damages enemies inside the cloud's 3x3. */
+function pulseCloud(ctx: AbilityEngineContext, cloud: ActiveCloud): void {
+  const center = { row: cloud.lane, column: cloud.centerColumn };
+  if (cloud.allyHealPerPulse > 0) {
+    for (const id of livingDefendersInArea(ctx.battle, ctx.combat, center, 1)) {
+      healCombat(ctx.combat, id, cloud.allyHealPerPulse);
+    }
+  }
+  if (cloud.enemyDamageMultiplier > 0 && ctx.battle.entities.has(cloud.ownerId)) {
+    const damage = getDefenderAttackDamage(ctx.battle, ctx.session, cloud.ownerId) * cloud.enemyDamageMultiplier;
+    for (const [id, entity] of [...ctx.battle.entities]) {
+      if (entity.kind !== 'enemy') continue;
+      if (entity.lane < center.row - 1 || entity.lane > center.row + 1) continue;
+      if (entity.position < center.column - 1 || entity.position >= center.column + 2) continue;
+      if ((ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+      applyDamagePipeline(ctx, id, damage, { damageType: 'physical', indirect: true });
+    }
+  }
+}
+
+function advanceClouds(ctx: AbilityEngineContext): void {
+  const abilities = ctx.battle.abilities!;
+  filterInPlace(abilities.clouds, cloud => {
+    cloud.remainingTicks -= 1;
+    cloud.pulseTicksRemaining -= 1;
+    if (cloud.pulseTicksRemaining <= 0) {
+      cloud.pulseTicksRemaining = cloud.pulseIntervalTicks;
+      pulseCloud(ctx, cloud);
+    }
+    return cloud.remainingTicks > 0;
+  });
+}
+
+/** Living Librarian (T-16) whose 3x3 covers the defender, with the strongest Enchanting Aura multiplier. */
+function findLibrarianCover(ctx: AbilityDamageContext, defenderId: EntityId): { id: EntityId; multiplier: number } | null {
+  const source = ctx.battle.entities.get(defenderId);
+  if (!source || source.kind !== 'defender') return null;
+  let best: { id: EntityId; multiplier: number } | null = null;
+  for (const [id, entity] of ctx.battle.entities) {
+    if (entity.kind !== 'defender') continue;
+    const aura = ctx.session.defendersById[entity.definitionId]?.enchantingAura;
+    if (!aura || (ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+    if (!cellWithin(entity.cell, source.cell, 1)) continue;
+    if (!best || aura.durationMultiplier > best.multiplier) best = { id, multiplier: aura.durationMultiplier };
+  }
+  return best;
+}
+
+function findEnchantingAuraMultiplier(ctx: AbilityDamageContext, sourceId: EntityId): number {
+  return findLibrarianCover(ctx, sourceId)?.multiplier ?? 1;
+}
+
+/**
+ * Abilities Echo of Knowledge never repeats: itself, and economy abilities (PGD-03 keeps Emerald income intact).
+ */
+const ECHO_EXCLUDED_ABILITY_IDS = new Set(['echo_of_knowledge', 'emerald_harvest', 'grand_caravan']);
+
+/** Record the latest Special Ability an ally activates inside a Librarian 3x3 (for Echo of Knowledge). */
+function recordAllyActivation(ctx: AbilityEngineContext, ownerId: EntityId, abilityId: string, attackDamage: number): void {
+  if (ECHO_EXCLUDED_ABILITY_IDS.has(abilityId)) return;
+  if (!findLibrarianCover(ctx, ownerId)) return;
+  ctx.battle.abilities!.lastEcho = { abilityId, attackDamage };
+}
+
+/** Explorer's Map (T-16 Cartographer): every Enemy that enters the battle is Charted once, by the lowest-id Cartographer. */
+const EXPLORERS_MAP_ABILITY_ID = 'explorers_map';
+
+function markNewEnemiesCharted(ctx: AbilityEngineContext): void {
+  let scout: { id: EntityId; markSeconds: number } | null = null;
+  for (const [id, entity] of ctx.battle.entities) {
+    if (entity.kind !== 'defender' || (ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+    const cfg = ctx.session.defendersById[entity.definitionId]?.explorersMap;
+    if (cfg && (!scout || compareEntityIds(id, scout.id) < 0)) scout = { id, markSeconds: cfg.markSeconds };
+  }
+  for (const [id, entity] of [...ctx.battle.entities]) {
+    if (entity.kind !== 'enemy') continue;
+    const cs = ctx.combat.entities.get(id);
+    if (!cs || cs.spawnSeen) continue;
+    cs.spawnSeen = true;
+    if (scout) {
+      applyStatusToTarget(ctx, id, scout.id, EXPLORERS_MAP_ABILITY_ID, { kind: 'charted', durationSeconds: scout.markSeconds }, 0);
+    }
+  }
+}
+
+export const BLOODTHIRST_ABILITY_ID = 'bloodthirst';
+
+/**
+ * Bloodthirst (T-16 Weaponsmith): one kill adds one attack-speed stack (capped at `maxStacks`) and refreshes
+ * the whole stack duration. Stacks are a `buff` status owned by the killer, identified by BLOODTHIRST_ABILITY_ID.
+ */
+export function grantBloodthirstStack(battle: BattleWithAbilities, session: CombatSession, killerId: EntityId): void {
+  const abilities = battle.abilities;
+  const entity = battle.entities.get(killerId);
+  if (!abilities || !entity || entity.kind !== 'defender') return;
+  const cfg = session.defendersById[entity.definitionId]?.bloodthirst;
+  if (!cfg) return;
+  const remainingTicks = ticksFromSeconds(cfg.durationSeconds, session.rate);
+  const existing = abilities.statuses.find(
+    s => s.kind === 'buff' && s.abilityId === BLOODTHIRST_ABILITY_ID && s.targetEntityId === killerId,
+  );
+  const currentStacks = Math.round((existing?.attackSpeedBonusPct ?? 0) / cfg.attackSpeedPerStack);
+  const stacks = Math.min(cfg.maxStacks, currentStacks + 1);
+  const bonus = stacks * cfg.attackSpeedPerStack;
+  if (existing) {
+    existing.attackSpeedBonusPct = bonus;
+    existing.remainingTicks = remainingTicks;
+    return;
+  }
+  abilities.statuses.push({
+    statusId: abilities.nextEffectId++,
+    version: 1,
+    targetEntityId: killerId,
+    sourceEntityId: killerId,
+    abilityId: BLOODTHIRST_ABILITY_ID,
+    kind: 'buff',
+    remainingTicks,
+    attackSpeedBonusPct: bonus,
+    attackDamageBonusPct: 0,
+  });
+}
+
+/**
+ * Prime Cut strike (T-16 Butcher): an Enemy below the killer's execute threshold dies outright; any other Enemy
+ * takes `rawDamage` through the normal pipeline. Returns true if the Enemy died.
+ */
+export function primeCutHit(ctx: AbilityDamageContext, killerId: EntityId, targetId: EntityId, rawDamage: number): boolean {
+  const target = ctx.battle.entities.get(targetId);
+  const cs = ctx.combat.entities.get(targetId);
+  if (!target || target.kind !== 'enemy' || !cs || cs.hp <= 0) return false;
+  const killer = ctx.battle.entities.get(killerId);
+  const threshold = killer?.kind === 'defender'
+    ? ctx.session.defendersById[killer.definitionId]?.primeCut?.executeThresholdPct ?? 0
+    : 0;
+  if (threshold > 0 && cs.hp < threshold * cs.maxHp) {
+    cs.hp = 0;
+  } else {
+    applyDamagePipeline(ctx, targetId, rawDamage, { damageType: 'physical' });
+  }
+  if (cs.hp <= 0) {
+    grantBloodthirstStack(ctx.battle as BattleWithAbilities, ctx.session, killerId);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Prime Cut bounce chain (T-16 Butcher): after each kill, the blade bounces to the nearest unhit Enemy within
+ * `bounceRadius` cells (any lane), at most `maxBounces` times per toss. A bounce that does not kill ends the chain.
+ */
+export function primeCutChain(ctx: AbilityDamageContext, butcherId: EntityId, firstTargetId: EntityId, rawDamage: number): void {
+  const killer = ctx.battle.entities.get(butcherId);
+  const cfg = killer?.kind === 'defender' ? ctx.session.defendersById[killer.definitionId]?.primeCut : undefined;
+  if (!cfg) {
+    primeCutHit(ctx, butcherId, firstTargetId, rawDamage);
+    return;
+  }
+  const hitIds = new Set<EntityId>([firstTargetId]);
+  let current = firstTargetId;
+  let bounces = 0;
+  let killed = primeCutHit(ctx, butcherId, firstTargetId, rawDamage);
+  while (killed && bounces < cfg.maxBounces) {
+    const origin = ctx.battle.entities.get(current);
+    if (!origin || origin.kind !== 'enemy') break;
+    let next: EntityId | null = null;
+    let bestDistance = Infinity;
+    for (const [id, entity] of ctx.battle.entities) {
+      if (entity.kind !== 'enemy' || hitIds.has(id)) continue;
+      if ((ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+      const laneGap = Math.abs(entity.lane - origin.lane);
+      const posGap = Math.abs(entity.position - origin.position);
+      if (laneGap > cfg.bounceRadius || posGap > cfg.bounceRadius) continue;
+      const distance = Math.max(laneGap, posGap);
+      if (distance < bestDistance || (distance === bestDistance && next !== null && id < next)) {
+        bestDistance = distance;
+        next = id;
+      }
+    }
+    if (next === null) break;
+    bounces++;
+    hitIds.add(next);
+    current = next;
+    killed = primeCutHit(ctx, butcherId, next, rawDamage);
+  }
+}
+
+/** Root each living Enemy standing in a vine patch once per patch; then expire patches (T-16 Farmer). */
+function advanceVinePatches(ctx: AbilityEngineContext): void {
+  const abilities = ctx.battle.abilities!;
+  filterInPlace(abilities.vinePatches, patch => {
+    for (const [id, entity] of ctx.battle.entities) {
+      if (entity.kind !== 'enemy' || entity.lane !== patch.lane) continue;
+      if (patch.rootedEnemyIds.includes(id)) continue;
+      if ((ctx.combat.entities.get(id)?.hp ?? 0) <= 0) continue;
+      if (entity.position >= patch.column && entity.position < patch.column + 1) {
+        patch.rootedEnemyIds.push(id);
+        applyStatusToTarget(
+          ctx,
+          id,
+          patch.ownerId,
+          patch.abilityId,
+          { kind: 'root', durationSeconds: patch.rootSeconds },
+          0,
+        );
+      }
+    }
+    patch.remainingTicks -= 1;
+    return patch.remainingTicks > 0;
+  });
 }

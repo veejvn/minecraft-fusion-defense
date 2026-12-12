@@ -68,6 +68,71 @@ function mergeAttachedStatus(
           ? candidate.durationSeconds
           : base.durationSeconds,
       };
+    case 'root':
+      return {
+        kind: 'root',
+        durationSeconds: isFinitePositive(candidate.durationSeconds)
+          ? candidate.durationSeconds
+          : base.durationSeconds,
+      };
+    case 'seeded':
+      return {
+        kind: 'seeded',
+        durationSeconds: isFinitePositive(candidate.durationSeconds)
+          ? candidate.durationSeconds
+          : base.durationSeconds,
+        stacksToRoot: isPositiveSafeInt(candidate.stacksToRoot) ? candidate.stacksToRoot : base.stacksToRoot,
+        rootDurationSeconds: isFinitePositive(candidate.rootDurationSeconds)
+          ? candidate.rootDurationSeconds
+          : base.rootDurationSeconds,
+      };
+    case 'poison':
+      return {
+        kind: 'poison',
+        damageMultiplierPerSecond: isFiniteNonNegative(candidate.damageMultiplierPerSecond)
+          ? candidate.damageMultiplierPerSecond
+          : base.damageMultiplierPerSecond,
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+        tickIntervalSeconds: isFinitePositive(candidate.tickIntervalSeconds)
+          ? candidate.tickIntervalSeconds
+          : base.tickIntervalSeconds,
+      };
+    case 'volley':
+      return {
+        kind: 'volley',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
+    case 'charted':
+      return {
+        kind: 'charted',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
+    case 'bleed':
+      return {
+        kind: 'bleed',
+        maxStacks: isPositiveSafeInt(candidate.maxStacks) ? candidate.maxStacks : base.maxStacks,
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+        damagePerStackPerSecond: isFiniteNonNegative(candidate.damagePerStackPerSecond)
+          ? candidate.damagePerStackPerSecond
+          : base.damagePerStackPerSecond,
+        movingMultiplier: isFinitePositive(candidate.movingMultiplier) ? candidate.movingMultiplier : base.movingMultiplier,
+      };
+    case 'smithing':
+      return {
+        kind: 'smithing',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
+    case 'blast-forge':
+      return {
+        kind: 'blast-forge',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
+    case 'thorns':
+      return {
+        kind: 'thorns',
+        reflectPct: isUnitInterval(candidate.reflectPct, true) ? candidate.reflectPct : base.reflectPct,
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
     case 'vulnerable':
       return {
         kind: 'vulnerable',
@@ -298,6 +363,86 @@ function mergeEffect(base: AbilityEffectDef, raw: unknown): AbilityEffectDef {
           : {}),
       };
     }
+    case 'hunt-strike':
+      return {
+        kind: 'hunt-strike',
+        damageMultiplier: isFinitePositive(candidate.damageMultiplier) ? candidate.damageMultiplier : base.damageMultiplier,
+        splashCells: isNonNegativeSafeInt(candidate.splashCells) ? candidate.splashCells : base.splashCells,
+      };
+    case 'echo-of-knowledge':
+      return {
+        kind: 'echo-of-knowledge',
+        defaultPages: isPositiveSafeInt(candidate.defaultPages) ? candidate.defaultPages : base.defaultPages,
+        defaultDamageMultiplier: isFinitePositive(candidate.defaultDamageMultiplier)
+          ? candidate.defaultDamageMultiplier
+          : base.defaultDamageMultiplier,
+      };
+    case 'butcher-return':
+      return {
+        kind: 'butcher-return',
+        damageMultiplier: isFinitePositive(candidate.damageMultiplier) ? candidate.damageMultiplier : base.damageMultiplier,
+      };
+    case 'wool-avalanche':
+      return {
+        kind: 'wool-avalanche',
+        pushCells: isNonNegativeSafeInt(candidate.pushCells) ? candidate.pushCells : base.pushCells,
+        endColumn: isNonNegativeSafeInt(candidate.endColumn) ? candidate.endColumn : base.endColumn,
+        damageMultiplier: isFinitePositive(candidate.damageMultiplier) ? candidate.damageMultiplier : base.damageMultiplier,
+        bossDamageMultiplier: isFinitePositive(candidate.bossDamageMultiplier)
+          ? candidate.bossDamageMultiplier
+          : base.bossDamageMultiplier,
+      };
+    case 'stone-wall':
+      return {
+        kind: 'stone-wall',
+        maxHp: isFinitePositive(candidate.maxHp) ? candidate.maxHp : base.maxHp,
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+      };
+    case 'cloud':
+      return {
+        kind: 'cloud',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+        pulseIntervalSeconds: isFinitePositive(candidate.pulseIntervalSeconds)
+          ? candidate.pulseIntervalSeconds
+          : base.pulseIntervalSeconds,
+        forwardCells: isNonNegativeSafeInt(candidate.forwardCells) ? candidate.forwardCells : base.forwardCells,
+        allyHealPerPulse: isFiniteNonNegative(candidate.allyHealPerPulse)
+          ? candidate.allyHealPerPulse
+          : base.allyHealPerPulse,
+        enemyDamageMultiplier: isFiniteNonNegative(candidate.enemyDamageMultiplier)
+          ? candidate.enemyDamageMultiplier
+          : base.enemyDamageMultiplier,
+      };
+    case 'cauldron-dip':
+      return {
+        kind: 'cauldron-dip',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+        shieldMaxHpPct: isFinitePositive(candidate.shieldMaxHpPct) ? candidate.shieldMaxHpPct : base.shieldMaxHpPct,
+        paddedRefill: isFiniteNonNegative(candidate.paddedRefill) ? candidate.paddedRefill : base.paddedRefill,
+        decayPauseSeconds: isFinitePositive(candidate.decayPauseSeconds)
+          ? candidate.decayPauseSeconds
+          : base.decayPauseSeconds,
+      };
+    case 'vine-patch':
+      return {
+        kind: 'vine-patch',
+        durationSeconds: isFinitePositive(candidate.durationSeconds) ? candidate.durationSeconds : base.durationSeconds,
+        rootSeconds: isFinitePositive(candidate.rootSeconds) ? candidate.rootSeconds : base.rootSeconds,
+      };
+    case 'pull':
+      return {
+        kind: 'pull',
+        scope: 'closest-to-base-all-lanes',
+        count: isPositiveSafeInt(candidate.count) ? candidate.count : base.count,
+        anchorColumnOffset: isNonNegativeSafeInt(candidate.anchorColumnOffset)
+          ? candidate.anchorColumnOffset
+          : base.anchorColumnOffset,
+        damageMultiplier: isFinitePositive(candidate.damageMultiplier)
+          ? candidate.damageMultiplier
+          : base.damageMultiplier,
+        damageType: base.damageType,
+        hookedSeconds: isFinitePositive(candidate.hookedSeconds) ? candidate.hookedSeconds : base.hookedSeconds,
+      };
     case 'redirect':
       return {
         kind: 'redirect',

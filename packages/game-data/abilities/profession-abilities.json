@@ -1,0 +1,145 @@
+[
+  {
+    "id": "harvest_growth",
+    "ownerDefenderId": "farmer",
+    "name": "Harvest Growth",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "first-enemy-per-lane",
+    "summary": "One vine patch per lane just ahead of the first Enemy; patch lasts 6s and Roots entering Enemies for 1.5s."
+  },
+  {
+    "id": "deep_sea_catch",
+    "ownerDefenderId": "fisherman",
+    "name": "Deep Sea Catch",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "closest-to-base-all-lanes",
+    "summary": "Reels in the 3 Enemies closest to base from all lanes, 2 cells in front of the Fisherman; 100% Attack Damage and Hooked 1.5s."
+  },
+  {
+    "id": "infinity_volley",
+    "ownerDefenderId": "fletcher",
+    "name": "Infinity Volley",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "self",
+    "summary": "For 12s: +60% attack speed and every shot carries the Fletcher's arrow effect."
+  },
+  {
+    "id": "echo_of_knowledge",
+    "ownerDefenderId": "librarian",
+    "name": "Echo of Knowledge",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "self",
+    "summary": "Repeats the latest Special Ability used by an ally inside the Librarian's 3x3 at full power, emitted from the Librarian."
+  },
+  {
+    "id": "lingering_brew",
+    "ownerDefenderId": "cleric",
+    "name": "Lingering Brew",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "area-3x3-two-cells-ahead",
+    "summary": "Brew cloud 3x3 two cells ahead for 6s: allies heal 25 HP/s, Enemies take 50% Attack Damage/s."
+  },
+  {
+    "id": "blast_forge",
+    "ownerDefenderId": "armorer",
+    "name": "Blast Forge",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "ally-3x3",
+    "summary": "For 8s, allies in the 3x3 double Forged Plating Armor and gain 30% Thorns."
+  },
+  {
+    "id": "hunt_and_return",
+    "ownerDefenderId": "weaponsmith",
+    "name": "Hunt & Return",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "highest-hp-same-lane",
+    "summary": "Dashes to the highest-HP Enemy in its lane and deals 400% Attack Damage in a 1-cell radius, then returns."
+  },
+  {
+    "id": "smithing_share",
+    "ownerDefenderId": "toolsmith",
+    "name": "Smithing Share",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "ally-3x3",
+    "summary": "For 8s, allies in the 3x3 apply the effect of the tool the Toolsmith holds when their hits land."
+  },
+  {
+    "id": "butchers_return",
+    "ownerDefenderId": "butcher",
+    "name": "Butcher's Return",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "same-lane-all",
+    "summary": "A large cleaver flies the full lane and back at 10 cells/s, hitting each Enemy up to twice for 200% Attack Damage."
+  },
+  {
+    "id": "cauldron_dip",
+    "ownerDefenderId": "leatherworker",
+    "name": "Cauldron Dip",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "ally-3x3",
+    "summary": "Allies in the 3x3 gain a 30% Max HP Shield for 8s; existing Padded Layer shields refill to max and decay over 8s."
+  },
+  {
+    "id": "wool_avalanche",
+    "ownerDefenderId": "shepherd",
+    "name": "Wool Avalanche",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "same-lane-enemies-ahead",
+    "summary": "Wool block rolls down the lane at 8 cells/s, pushing each Enemy back 3 cells; bosses take 300% instead."
+  },
+  {
+    "id": "charted_weakness",
+    "ownerDefenderId": "cartographer",
+    "name": "Charted Weakness",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "all-enemies",
+    "summary": "Marks all Enemies on the battlefield as Charted for 8s: +25% direct damage taken (+12% vs bosses)."
+  },
+  {
+    "id": "stone_wall",
+    "ownerDefenderId": "mason",
+    "name": "Stone Wall",
+    "status": "prototype",
+    "powerCrystalCost": 1,
+    "cooldownSeconds": 0,
+    "requiresTarget": false,
+    "targetScope": "column-ahead",
+    "summary": "Builds a 400 HP stone wall across all 5 lanes in the nearest free column ahead of the Mason, lasting 15s."
+  }
+]

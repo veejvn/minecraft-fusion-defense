@@ -33,6 +33,19 @@ export const DEFENDER_SPRITE_ASSETS: Readonly<Record<string, SpriteAssetEntry>> 
   inferno_archer: { id: 'inferno_archer', key: 'mfd-def-inferno_archer', url: '/assets/sprites/defenders/inferno_archer.png', width: 64, height: 64, category: 'defender' },
   flame_fang: { id: 'flame_fang', key: 'mfd-def-flame_fang', url: '/assets/sprites/defenders/flame_fang.png', width: 64, height: 64, category: 'defender' },
   master_trader: { id: 'master_trader', key: 'mfd-def-master_trader', url: '/assets/sprites/defenders/master_trader.png', width: 64, height: 64, category: 'defender' },
+  farmer: { id: 'farmer', key: 'mfd-def-farmer', url: '/assets/sprites/defenders/farmer.png', width: 64, height: 64, category: 'defender' },
+  fisherman: { id: 'fisherman', key: 'mfd-def-fisherman', url: '/assets/sprites/defenders/fisherman.png', width: 64, height: 64, category: 'defender' },
+  fletcher: { id: 'fletcher', key: 'mfd-def-fletcher', url: '/assets/sprites/defenders/fletcher.png', width: 64, height: 64, category: 'defender' },
+  librarian: { id: 'librarian', key: 'mfd-def-librarian', url: '/assets/sprites/defenders/librarian.png', width: 64, height: 64, category: 'defender' },
+  cleric: { id: 'cleric', key: 'mfd-def-cleric', url: '/assets/sprites/defenders/cleric.png', width: 64, height: 64, category: 'defender' },
+  armorer: { id: 'armorer', key: 'mfd-def-armorer', url: '/assets/sprites/defenders/armorer.png', width: 64, height: 64, category: 'defender' },
+  weaponsmith: { id: 'weaponsmith', key: 'mfd-def-weaponsmith', url: '/assets/sprites/defenders/weaponsmith.png', width: 64, height: 64, category: 'defender' },
+  toolsmith: { id: 'toolsmith', key: 'mfd-def-toolsmith', url: '/assets/sprites/defenders/toolsmith.png', width: 64, height: 64, category: 'defender' },
+  butcher: { id: 'butcher', key: 'mfd-def-butcher', url: '/assets/sprites/defenders/butcher.png', width: 64, height: 64, category: 'defender' },
+  leatherworker: { id: 'leatherworker', key: 'mfd-def-leatherworker', url: '/assets/sprites/defenders/leatherworker.png', width: 64, height: 64, category: 'defender' },
+  shepherd: { id: 'shepherd', key: 'mfd-def-shepherd', url: '/assets/sprites/defenders/shepherd.png', width: 64, height: 64, category: 'defender' },
+  cartographer: { id: 'cartographer', key: 'mfd-def-cartographer', url: '/assets/sprites/defenders/cartographer.png', width: 64, height: 64, category: 'defender' },
+  mason: { id: 'mason', key: 'mfd-def-mason', url: '/assets/sprites/defenders/mason.png', width: 64, height: 64, category: 'defender' },
 };
 
 export const ENEMY_SPRITE_ASSETS: Readonly<Record<string, SpriteAssetEntry>> = {
@@ -63,6 +76,22 @@ export const ITEM_SPRITE_ASSETS: Readonly<
   shovel: { id: 'shovel', key: 'mfd-item-shovel', url: '/assets/sprites/items/shovel.png', width: 64, height: 64, category: 'item' },
 };
 
+export const JOB_SITE_BLOCK_SPRITE_ASSETS: Readonly<Record<string, SpriteAssetEntry>> = {
+  composter: { id: 'composter', key: 'mfd-item-block_composter', url: '/assets/sprites/items/block_composter.png', width: 64, height: 64, category: 'item' },
+  barrel: { id: 'barrel', key: 'mfd-item-block_barrel', url: '/assets/sprites/items/block_barrel.png', width: 64, height: 64, category: 'item' },
+  fletching_table: { id: 'fletching_table', key: 'mfd-item-block_fletching_table', url: '/assets/sprites/items/block_fletching_table.png', width: 64, height: 64, category: 'item' },
+  lectern: { id: 'lectern', key: 'mfd-item-block_lectern', url: '/assets/sprites/items/block_lectern.png', width: 64, height: 64, category: 'item' },
+  brewing_stand: { id: 'brewing_stand', key: 'mfd-item-block_brewing_stand', url: '/assets/sprites/items/block_brewing_stand.png', width: 64, height: 64, category: 'item' },
+  blast_furnace: { id: 'blast_furnace', key: 'mfd-item-block_blast_furnace', url: '/assets/sprites/items/block_blast_furnace.png', width: 64, height: 64, category: 'item' },
+  grindstone: { id: 'grindstone', key: 'mfd-item-block_grindstone', url: '/assets/sprites/items/block_grindstone.png', width: 64, height: 64, category: 'item' },
+  smithing_table: { id: 'smithing_table', key: 'mfd-item-block_smithing_table', url: '/assets/sprites/items/block_smithing_table.png', width: 64, height: 64, category: 'item' },
+  smoker: { id: 'smoker', key: 'mfd-item-block_smoker', url: '/assets/sprites/items/block_smoker.png', width: 64, height: 64, category: 'item' },
+  cauldron: { id: 'cauldron', key: 'mfd-item-block_cauldron', url: '/assets/sprites/items/block_cauldron.png', width: 64, height: 64, category: 'item' },
+  loom: { id: 'loom', key: 'mfd-item-block_loom', url: '/assets/sprites/items/block_loom.png', width: 64, height: 64, category: 'item' },
+  cartography_table: { id: 'cartography_table', key: 'mfd-item-block_cartography_table', url: '/assets/sprites/items/block_cartography_table.png', width: 64, height: 64, category: 'item' },
+  stonecutter: { id: 'stonecutter', key: 'mfd-item-block_stonecutter', url: '/assets/sprites/items/block_stonecutter.png', width: 64, height: 64, category: 'item' },
+};
+
 export const MAP_TILE_ASSETS: Readonly<Record<'grassland_tile_light' | 'grassland_tile_dark' | 'base_gate_tile' | 'spawn_portal_tile', SpriteAssetEntry>> = {
   grassland_tile_light: { id: 'grassland_tile_light', key: 'mfd-map-grass_light', url: '/assets/maps/grassland_tile_light.png', width: 64, height: 64, category: 'map' },
   grassland_tile_dark: { id: 'grassland_tile_dark', key: 'mfd-map-grass_dark', url: '/assets/maps/grassland_tile_dark.png', width: 64, height: 64, category: 'map' },
@@ -88,12 +117,17 @@ export const EFFECT_SPRITE_ASSETS: Readonly<Record<string, SpriteAssetEntry>> = 
   vfx_ice_block: { id: 'vfx_ice_block', key: 'mfd-fx-vfx_ice_block', url: '/assets/effects/vfx_ice_block.png', width: 64, height: 64, category: 'effect' },
   vfx_earth_crack: { id: 'vfx_earth_crack', key: 'mfd-fx-vfx_earth_crack', url: '/assets/effects/vfx_earth_crack.png', width: 64, height: 64, category: 'effect' },
   vfx_howl_ring: { id: 'vfx_howl_ring', key: 'mfd-fx-vfx_howl_ring', url: '/assets/effects/vfx_howl_ring.png', width: 64, height: 64, category: 'effect' },
+  stone_wall_intact: { id: 'stone_wall_intact', key: 'mfd-fx-stone_wall_intact', url: '/assets/effects/stone_wall_intact.png', width: 64, height: 64, category: 'effect' },
+  stone_wall_cracked: { id: 'stone_wall_cracked', key: 'mfd-fx-stone_wall_cracked', url: '/assets/effects/stone_wall_cracked.png', width: 64, height: 64, category: 'effect' },
+  stone_wall_broken: { id: 'stone_wall_broken', key: 'mfd-fx-stone_wall_broken', url: '/assets/effects/stone_wall_broken.png', width: 64, height: 64, category: 'effect' },
+  wool_avalanche: { id: 'wool_avalanche', key: 'mfd-fx-wool_avalanche', url: '/assets/effects/wool_avalanche.png', width: 64, height: 64, category: 'effect' },
 };
 
 export const ALL_GAME_ASSETS: readonly SpriteAssetEntry[] = [
   ...Object.values(DEFENDER_SPRITE_ASSETS),
   ...Object.values(ENEMY_SPRITE_ASSETS),
   ...Object.values(ITEM_SPRITE_ASSETS),
+  ...Object.values(JOB_SITE_BLOCK_SPRITE_ASSETS),
   ...Object.values(MAP_TILE_ASSETS),
   ...Object.values(EFFECT_SPRITE_ASSETS),
 ];
@@ -106,6 +140,10 @@ export const OPTIONAL_TOOL_SPRITE_ASSETS: Readonly<Record<'fusion_glove' | 'shov
 
 export function getDefenderAsset(definitionId: string): SpriteAssetEntry | undefined {
   return DEFENDER_SPRITE_ASSETS[definitionId];
+}
+
+export function getJobSiteBlockAsset(blockId: string): SpriteAssetEntry | undefined {
+  return JOB_SITE_BLOCK_SPRITE_ASSETS[blockId];
 }
 
 export function getEnemyAsset(definitionId: string): SpriteAssetEntry | undefined {

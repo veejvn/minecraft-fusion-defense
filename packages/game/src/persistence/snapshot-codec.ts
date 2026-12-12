@@ -4,6 +4,9 @@ import type {
   ActiveMultihitCadence,
   ActiveProjectile,
   ActiveRedirectAura,
+  ActiveCloud,
+  ActiveWall,
+  ActiveVinePatch,
   ActiveShieldInstance,
   ActiveStatusInstance,
 } from '../abilities/ability-state';
@@ -144,10 +147,24 @@ const VALID_STATUS_KINDS = new Set<ActiveStatusInstance['kind']>([
   'slow',
   'stun',
   'freeze',
+  'hooked',
+  'root',
+  'seeded',
+  'poison',
+  'volley',
   'burn',
   'buff',
   'vulnerable',
+  'blast-forge',
+  'thorns',
+  'smithing',
+  'charted',
+  'bleed',
 ]);
+/** Bloodthirst stacks (T-16 Weaponsmith) are buff statuses tagged with this ID; mirrors BLOODTHIRST_ABILITY_ID. */
+const BLOODTHIRST_STATUS_ABILITY_ID = 'bloodthirst';
+/** Passive Padded Layer shields are not tied to a catalog ability; mirrors PADDED_LAYER_ABILITY_ID in ability-engine. */
+const PADDED_LAYER_SHIELD_ABILITY_ID = 'padded_layer';
 const VALID_DAMAGE_TYPES = new Set(['physical', 'fire', 'ice']);
 const EXPECTED_OCCUPANCY_LENGTH = BATTLEFIELD_ROWS * BATTLEFIELD_COLUMNS;
 const FNV1A_OFFSET_BASIS = 0x811c9dc5;
@@ -728,11 +745,32 @@ function validateCombatEntity(entry: CombatEntityState, entityId: bigint): void 
       'Combat lastMoveSpeed invalid',
     );
   }
+  if (entry.shotCount !== undefined) {
+    assertSemantic(isNonNegativeSafeInt(entry.shotCount), 'Combat shotCount invalid');
+  }
+  if (entry.hookTargetId !== undefined) {
+    assertSemantic(
+      entry.hookTargetId === null || isNonNegativeBigInt(entry.hookTargetId),
+      'Combat hookTargetId invalid',
+    );
+  }
   if (entry.lastAttackSpeed !== undefined) {
     assertSemantic(
       typeof entry.lastAttackSpeed === 'number' && Number.isFinite(entry.lastAttackSpeed) && entry.lastAttackSpeed > 0,
       'Combat lastAttackSpeed invalid',
     );
+  }
+  if (entry.displacedTicks !== undefined) {
+    assertSemantic(isNonNegativeSafeInt(entry.displacedTicks), 'Combat displacedTicks invalid');
+  }
+  if (entry.ticksSinceHit !== undefined) {
+    assertSemantic(isNonNegativeSafeInt(entry.ticksSinceHit), 'Combat ticksSinceHit invalid');
+  }
+  if (entry.passiveTicks !== undefined) {
+    assertSemantic(isNonNegativeSafeInt(entry.passiveTicks), 'Combat passiveTicks invalid');
+  }
+  if (entry.spawnSeen !== undefined) {
+    assertSemantic(typeof entry.spawnSeen === 'boolean', 'Combat spawnSeen invalid');
   }
 }
 
@@ -765,6 +803,12 @@ function validateFusionState(fusion: FusionState | undefined, ctx?: CheckpointSe
   }
   if (fusion === undefined) return;
   assertSemantic(isPlainRecord(fusion), 'state.fusion must be an object');
+  if (fusion.itemStock !== undefined) {
+    assertSemantic(isPlainRecord(fusion.itemStock), 'fusion.itemStock must be an object');
+    for (const count of Object.values(fusion.itemStock)) {
+      assertSemantic(isNonNegativeSafeInt(count), 'fusion.itemStock counts must be non-negative safe integers');
+    }
+  }
   if (fusion.outcome === null) return;
   assertSemantic(isPlainRecord(fusion.outcome), 'fusion.outcome must be null or object');
   assertSemantic(isNonEmptyString(fusion.outcome.eventId), 'fusion.outcome.eventId invalid');
@@ -842,11 +886,49 @@ function validateAbilityStatus(
   assertSemantic(isPositiveSafeInt(status.version), 'status.version must be >= 1');
   assertSemantic(isNonNegativeBigInt(status.targetEntityId) && state.entities.has(status.targetEntityId), 'status.targetEntityId missing');
   assertSemantic(isNonNegativeBigInt(status.sourceEntityId) && status.sourceEntityId < state.nextEntityId, 'status.sourceEntityId out of bounds');
-  if (status.abilityId !== 'basic_attack') {
+  if (
+    status.abilityId !== 'basic_attack' &&
+    status.abilityId !== 'fishing_hook' &&
+    status.abilityId !== BLOODTHIRST_STATUS_ABILITY_ID
+  ) {
     assertKnownAbilityId(status.abilityId, ctx);
   }
   assertSemantic(VALID_STATUS_KINDS.has(status.kind), `Invalid status kind "${String(status.kind)}"`);
   assertSemantic(isPositiveSafeInt(status.remainingTicks), 'status.remainingTicks must be >= 1');
+  if (status.seedStacks !== undefined) {
+    assertSemantic(
+      status.kind === 'seeded' && isPositiveSafeInt(status.seedStacks),
+      'status.seedStacks only valid on seeded statuses and must be >= 1',
+    );
+  }
+  if (status.reflectPct !== undefined) {
+    assertSemantic(
+      status.kind === 'thorns' &&
+        typeof status.reflectPct === 'number' &&
+        Number.isFinite(status.reflectPct) &&
+        status.reflectPct > 0 &&
+        status.reflectPct <= 1,
+      'status.reflectPct only valid on thorns statuses and must be in (0, 1]',
+    );
+  }
+  if (status.bleedStacks !== undefined || status.bleedMaxStacks !== undefined) {
+    assertSemantic(status.kind === 'bleed', 'bleed fields only valid on bleed statuses');
+    assertSemantic(
+      isPositiveSafeInt(status.bleedStacks) &&
+        isPositiveSafeInt(status.bleedMaxStacks) &&
+        status.bleedStacks! <= status.bleedMaxStacks!,
+      'status.bleedStacks must be in [1, bleedMaxStacks]',
+    );
+    assertSemantic(
+      typeof status.bleedDamagePerStack === 'number' &&
+        Number.isFinite(status.bleedDamagePerStack) &&
+        status.bleedDamagePerStack >= 0 &&
+        typeof status.bleedMovingMultiplier === 'number' &&
+        Number.isFinite(status.bleedMovingMultiplier) &&
+        status.bleedMovingMultiplier >= 0,
+      'bleed damage fields invalid',
+    );
+  }
   if (status.isZoneDerived) {
     assertSemantic(
       isNonNegativeBigInt(status.zoneShieldId) && abilities.shields.some(s => s.shieldId === status.zoneShieldId),
@@ -868,12 +950,28 @@ function validateAbilityShield(
     'shield.creationOrder out of bounds',
   );
   assertLivingDefender(state, shield.ownerId, 'shield.ownerId');
-  assertKnownAbilityId(shield.abilityId, ctx);
+  if (shield.abilityId !== PADDED_LAYER_SHIELD_ABILITY_ID) {
+    assertKnownAbilityId(shield.abilityId, ctx);
+  }
   assertSemantic(typeof shield.amount === 'number' && Number.isFinite(shield.amount) && shield.amount > 0, 'shield.amount must be > 0');
   assertSemantic(
     typeof shield.maxAmount === 'number' && Number.isFinite(shield.maxAmount) && shield.maxAmount >= shield.amount,
     'shield.maxAmount must be >= shield.amount',
   );
+  if (shield.decay !== undefined) {
+    assertSemantic(isPlainRecord(shield.decay), 'shield.decay invalid');
+    assertSemantic(isPositiveSafeInt(shield.decay.afterIdleTicks), 'shield.decay.afterIdleTicks must be >= 1');
+    assertSemantic(
+      typeof shield.decay.perTick === 'number' && Number.isFinite(shield.decay.perTick) && shield.decay.perTick >= 0,
+      'shield.decay.perTick invalid',
+    );
+  }
+  if (shield.decayPausedTicks !== undefined) {
+    assertSemantic(isNonNegativeSafeInt(shield.decayPausedTicks), 'shield.decayPausedTicks invalid');
+  }
+  if (shield.expiresInTicks !== undefined) {
+    assertSemantic(isPositiveSafeInt(shield.expiresInTicks), 'shield.expiresInTicks must be >= 1');
+  }
   if (shield.frontSlowZone !== undefined) {
     assertSemantic(isPlainRecord(shield.frontSlowZone), 'shield.frontSlowZone invalid');
     validateCellObject(
@@ -892,6 +990,76 @@ function validateAbilityShield(
       'shield.frontSlowZone.residualDurationTicks invalid',
     );
   }
+}
+
+function validateVinePatch(
+  patch: ActiveVinePatch,
+  state: BattleStateWithMatchKills,
+  abilities: AbilityState,
+  ctx?: CheckpointSemanticContext,
+): void {
+  assertSemantic(isPlainRecord(patch), 'ActiveVinePatch must be an object');
+  assertSemantic(isNonNegativeBigInt(patch.patchId) && patch.patchId < abilities.nextEffectId, 'vinePatch.patchId out of bounds');
+  assertLivingDefender(state, patch.ownerId, 'vinePatch.ownerId');
+  assertKnownAbilityId(patch.abilityId, ctx);
+  assertSemantic(Number.isInteger(patch.lane) && patch.lane >= 0 && patch.lane < BATTLEFIELD_ROWS, 'vinePatch.lane invalid');
+  assertSemantic(
+    Number.isInteger(patch.column) && patch.column >= 0 && patch.column <= BATTLEFIELD_COLUMNS,
+    'vinePatch.column invalid',
+  );
+  assertSemantic(typeof patch.rootSeconds === 'number' && Number.isFinite(patch.rootSeconds) && patch.rootSeconds > 0, 'vinePatch.rootSeconds invalid');
+  assertSemantic(isPositiveSafeInt(patch.remainingTicks), 'vinePatch.remainingTicks must be >= 1');
+  assertSemantic(Array.isArray(patch.rootedEnemyIds), 'vinePatch.rootedEnemyIds must be an array');
+  for (const enemyId of patch.rootedEnemyIds) {
+    assertSemantic(isNonNegativeBigInt(enemyId), 'vinePatch.rootedEnemyIds entry invalid');
+  }
+}
+
+function validateAbilityCloud(
+  cloud: ActiveCloud,
+  state: BattleStateWithMatchKills,
+  abilities: AbilityState,
+  ctx?: CheckpointSemanticContext,
+): void {
+  assertSemantic(isPlainRecord(cloud), 'ActiveCloud must be an object');
+  assertSemantic(isNonNegativeBigInt(cloud.cloudId) && cloud.cloudId < abilities.nextEffectId, 'cloudId out of bounds');
+  assertLivingDefender(state, cloud.ownerId, 'cloud.ownerId');
+  assertKnownAbilityId(cloud.abilityId, ctx);
+  assertSemantic(isLane(cloud.lane), 'cloud.lane invalid');
+  assertSemantic(
+    Number.isInteger(cloud.centerColumn) && cloud.centerColumn >= 0 && cloud.centerColumn <= BATTLEFIELD_COLUMNS,
+    'cloud.centerColumn invalid',
+  );
+  assertSemantic(
+    typeof cloud.allyHealPerPulse === 'number' && Number.isFinite(cloud.allyHealPerPulse) && cloud.allyHealPerPulse >= 0,
+    'cloud.allyHealPerPulse invalid',
+  );
+  assertSemantic(
+    typeof cloud.enemyDamageMultiplier === 'number' && Number.isFinite(cloud.enemyDamageMultiplier) && cloud.enemyDamageMultiplier >= 0,
+    'cloud.enemyDamageMultiplier invalid',
+  );
+  assertSemantic(isPositiveSafeInt(cloud.pulseIntervalTicks), 'cloud.pulseIntervalTicks must be >= 1');
+  assertSemantic(isPositiveSafeInt(cloud.pulseTicksRemaining), 'cloud.pulseTicksRemaining must be >= 1');
+  assertSemantic(isPositiveSafeInt(cloud.remainingTicks), 'cloud.remainingTicks must be >= 1');
+}
+
+/** Stone Wall cell (T-16 Mason): standing walls must sit on a grid cell and carry HP within their Max HP. */
+function validateAbilityWall(wall: ActiveWall, state: BattleStateWithMatchKills, abilities: AbilityState, ctx?: CheckpointSemanticContext): void {
+  assertSemantic(isPlainRecord(wall), 'ActiveWall must be an object');
+  assertSemantic(isNonNegativeBigInt(wall.wallId) && wall.wallId < abilities.nextEffectId, 'wallId out of bounds');
+  assertLivingDefender(state, wall.ownerId, 'wall.ownerId');
+  assertKnownAbilityId(wall.abilityId, ctx);
+  assertSemantic(isLane(wall.lane), 'wall.lane invalid');
+  assertSemantic(Number.isInteger(wall.column) && wall.column >= 0 && wall.column < BATTLEFIELD_COLUMNS, 'wall.column invalid');
+  assertSemantic(
+    typeof wall.maxHp === 'number' && Number.isFinite(wall.maxHp) && wall.maxHp > 0,
+    'wall.maxHp invalid',
+  );
+  assertSemantic(
+    typeof wall.hp === 'number' && Number.isFinite(wall.hp) && wall.hp >= 0 && wall.hp <= wall.maxHp,
+    'wall.hp invalid',
+  );
+  assertSemantic(isPositiveSafeInt(wall.remainingTicks), 'wall.remainingTicks must be >= 1');
 }
 
 function validateAbilityRedirect(
@@ -991,6 +1159,22 @@ function validateAbilityState(
   assertSemantic(Array.isArray(abilities.statuses), 'abilities.statuses must be an array');
   assertSemantic(Array.isArray(abilities.shields), 'abilities.shields must be an array');
   assertSemantic(Array.isArray(abilities.redirects), 'abilities.redirects must be an array');
+  assertSemantic(Array.isArray(abilities.vinePatches), 'abilities.vinePatches must be an array');
+  for (const patch of abilities.vinePatches) validateVinePatch(patch, state, abilities, ctx);
+  assertSemantic(Array.isArray(abilities.clouds), 'abilities.clouds must be an array');
+  for (const cloud of abilities.clouds) validateAbilityCloud(cloud, state, abilities, ctx);
+  assertSemantic(Array.isArray(abilities.walls), 'abilities.walls must be an array');
+  for (const wall of abilities.walls) validateAbilityWall(wall, state, abilities, ctx);
+  if (abilities.lastEcho !== undefined) {
+    assertSemantic(isPlainRecord(abilities.lastEcho), 'abilities.lastEcho must be an object');
+    assertKnownAbilityId(abilities.lastEcho.abilityId, ctx);
+    assertSemantic(
+      typeof abilities.lastEcho.attackDamage === 'number' &&
+        Number.isFinite(abilities.lastEcho.attackDamage) &&
+        abilities.lastEcho.attackDamage >= 0,
+      'abilities.lastEcho.attackDamage invalid',
+    );
+  }
   assertSemantic(Array.isArray(abilities.cadences), 'abilities.cadences must be an array');
   assertSemantic(Array.isArray(abilities.projectiles), 'abilities.projectiles must be an array');
 

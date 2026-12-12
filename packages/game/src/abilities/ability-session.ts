@@ -18,6 +18,9 @@ const TARGET_SCOPES = new Set<AbilityTargetScope>([
   'first-enemy-per-lane',
   'highest-hp-same-lane',
   'ally-3x3',
+  'closest-to-base-all-lanes',
+  'area-3x3-two-cells-ahead',
+  'column-ahead',
 ]);
 
 const INSTANT_DAMAGE_SCOPES = new Set([
@@ -55,13 +58,63 @@ export type AbilityTargetScope =
   | 'front-3-cells'
   | 'first-enemy-per-lane'
   | 'highest-hp-same-lane'
-  | 'ally-3x3';
+  | 'ally-3x3'
+  | 'closest-to-base-all-lanes'
+  | 'area-3x3-two-cells-ahead'
+  | 'column-ahead';
 
 export type AttachedStatusSpec =
   | { readonly kind: 'slow'; readonly slowPct: number; readonly durationSeconds: number }
   | { readonly kind: 'stun'; readonly durationSeconds: number }
   | { readonly kind: 'freeze'; readonly durationSeconds: number }
+  /** Movement lock only: the Enemy cannot move but can still attack (T-16 Farmer). */
+  | { readonly kind: 'root'; readonly durationSeconds: number }
+  /**
+   * Stacking mark shared across all sources on the target (T-16 Farmer). Each application adds one stack
+   * and refreshes duration; reaching `stacksToRoot` applies Root for `rootDurationSeconds` and resets stacks.
+   */
+  | {
+      readonly kind: 'seeded';
+      readonly durationSeconds: number;
+      readonly stacksToRoot: number;
+      readonly rootDurationSeconds: number;
+    }
   | { readonly kind: 'vulnerable'; readonly damageTakenBonusPct: number; readonly durationSeconds: number }
+  /** Poison (T-16 Fletcher Enchanted Arrow): physical damage-over-time, same tick model as Burn. */
+  | {
+      readonly kind: 'poison';
+      readonly damageMultiplierPerSecond: number;
+      readonly durationSeconds: number;
+      readonly tickIntervalSeconds: number;
+    }
+  /** Infinity Volley marker (T-16 Fletcher): every shot of the Defender carries its Enchanted Arrow. */
+  | { readonly kind: 'volley'; readonly durationSeconds: number }
+  /** Blast Forge marker (T-16 Armorer): doubles the Forged Plating Armor the Defender receives. */
+  | { readonly kind: 'blast-forge'; readonly durationSeconds: number }
+  /**
+   * Smithing Share (T-16 Toolsmith): the target's basic attacks carry the effect of the Toolsmith's current tool
+   * (`sourceEntityId` is the Toolsmith). Only basic attacks are modified in this implementation.
+   */
+  | { readonly kind: 'smithing'; readonly durationSeconds: number }
+  /**
+   * Charted (T-16 Cartographer): the Enemy takes +25% from direct hits (basic attacks and ability hits, not
+   * damage over time). Refreshes to the longer remaining duration; never stacks.
+   */
+  | { readonly kind: 'charted'; readonly durationSeconds: number }
+  /** Thorns (T-16 Armorer): attackers take `reflectPct` of the raw damage they deal, ignoring their Armor. */
+  | { readonly kind: 'thorns'; readonly reflectPct: number; readonly durationSeconds: number }
+  /**
+   * Bleeding Cut (T-16 Shepherd): each application adds one stack on the target (any source), up to `maxStacks`,
+   * and refreshes the duration. Each stack deals `damagePerStackPerSecond` each second; the whole tick is
+   * multiplied by `movingMultiplier` while the target is moving. Armor does not reduce it.
+   */
+  | {
+      readonly kind: 'bleed';
+      readonly maxStacks: number;
+      readonly durationSeconds: number;
+      readonly damagePerStackPerSecond: number;
+      readonly movingMultiplier: number;
+    }
   | {
       readonly kind: 'burn';
       readonly damageMultiplierPerSecond: number;
@@ -77,6 +130,102 @@ export type AttachedStatusSpec =
     };
 
 export type AbilityEffectDefinition =
+  /**
+   * Hunt & Return (T-16 Weaponsmith), strike part: Attack Damage x `damageMultiplier` to the highest-HP Enemy in
+   * the caster's lane and to Enemies within `splashCells` of it in that lane. Each hit counts toward Bloodthirst.
+   * The lunge/return travel is not simulated (deviation, see profession-c report).
+   */
+  | {
+      readonly kind: 'hunt-strike';
+      readonly damageMultiplier: number;
+      readonly splashCells: number;
+    }
+  /**
+   * Butcher's Return (T-16 Butcher): every living Enemy in the caster's lane is hit twice for
+   * `damageMultiplier` x Attack Damage (Prime Cut rules apply: Enemies below the execute threshold die).
+   * Travel and wall interaction are not simulated (deviation).
+   */
+  | {
+      readonly kind: 'butcher-return';
+      readonly damageMultiplier: number;
+    }
+  /**
+   * Echo of Knowledge (T-16 Librarian): replays the latest ally Special Ability (see AbilityState.lastEcho) from
+   * the Librarian's cell with the original Attack Damage. With no valid record, fires `defaultPages` pages of
+   * `defaultDamageMultiplier` x Attack Damage at the lane's Enemy closest to base.
+   */
+  | {
+      readonly kind: 'echo-of-knowledge';
+      readonly defaultPages: number;
+      readonly defaultDamageMultiplier: number;
+    }
+  /**
+   * Lingering Brew (T-16 Cleric): a 3x3 cloud centred `forwardCells` cells toward spawn in the caster's lane
+   * (clamped to column 10). Every `pulseIntervalSeconds`: allies inside heal `allyHealPerPulse`, enemies
+   * inside take `enemyDamageMultiplier` x Attack Damage.
+   */
+  | {
+      readonly kind: 'cloud';
+      readonly durationSeconds: number;
+      readonly pulseIntervalSeconds: number;
+      readonly forwardCells: number;
+      readonly allyHealPerPulse: number;
+      readonly enemyDamageMultiplier: number;
+    }
+  /**
+   * Cauldron Dip (T-16 Leatherworker): allies in the 3x3 gain a Shield of `shieldMaxHpPct` of their Max HP that
+   * expires after `durationSeconds`; their Padded Layer Shields refill to `paddedRefill` and stop decaying
+   * for `decayPauseSeconds`.
+   */
+  /**
+   * Wool Avalanche (T-16 Shepherd): every Enemy in the caster's lane at or ahead of it (spawn side) takes
+   * `damageMultiplier` x Attack Damage and is pushed `pushCells` toward spawn, stopping at `endColumn`
+   * or in front of a Stone Wall. Knockback-resistant Enemies are not pushed and take `bossDamageMultiplier` instead.
+   * Pushed Enemies lose their fishing line and count as moving for Bleed.
+   */
+  | {
+      readonly kind: 'wool-avalanche';
+      readonly pushCells: number;
+      readonly endColumn: number;
+      readonly damageMultiplier: number;
+      readonly bossDamageMultiplier: number;
+    }
+  /**
+   * Stone Wall (T-16 Mason): one wall cell per lane in the first free column ahead of the caster (spawn side).
+   * Cells holding a Defender or a standing Enemy are skipped. Each cell has `maxHp` and lasts `durationSeconds`.
+   * Recasting while the wall still stands refills its HP and refreshes its duration.
+   */
+  | {
+      readonly kind: 'stone-wall';
+      readonly maxHp: number;
+      readonly durationSeconds: number;
+    }
+  | {
+      readonly kind: 'cauldron-dip';
+      readonly durationSeconds: number;
+      readonly shieldMaxHpPct: number;
+      readonly paddedRefill: number;
+      readonly decayPauseSeconds: number;
+    }
+  /**
+   * Harvest Growth (T-16 Farmer): one vine patch per lane, in front of the lane's first Enemy.
+   * Each Enemy entering a patch is Rooted `rootSeconds` once; patches last `durationSeconds`.
+   */
+  | { readonly kind: 'vine-patch'; readonly durationSeconds: number; readonly rootSeconds: number }
+  /**
+   * Deep Sea Catch (T-16 Fisherman): pull the `count` Enemies closest to base across all lanes into the
+   * caster's lane, starting `anchorColumnOffset` cells in front of the caster (spawn side) and filling
+   * the next free cells. Each pulled Enemy takes damage and is held `hookedSeconds`.
+   */
+  | {
+      readonly kind: 'pull';
+      readonly scope: 'closest-to-base-all-lanes';
+      readonly count: number;
+      readonly anchorColumnOffset: number;
+      readonly damageMultiplier: number;
+      readonly damageType: AbilityDamageType;
+      readonly hookedSeconds: number;
+    }
   | {
       readonly kind: 'instant-damage';
       readonly scope:
@@ -271,9 +420,44 @@ export function validateAttachedStatus(status: unknown, rate: number): void {
     case 'freeze':
       ticksFromSeconds(positiveFinite(spec.durationSeconds, 'freeze durationSeconds'), rate);
       return;
+    case 'root':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'root durationSeconds'), rate);
+      return;
+    case 'seeded':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'seeded durationSeconds'), rate);
+      safeIntAtLeast(spec.stacksToRoot, 1, 'seeded stacksToRoot');
+      ticksFromSeconds(positiveFinite(spec.rootDurationSeconds, 'seeded rootDurationSeconds'), rate);
+      return;
     case 'vulnerable':
       nonNegativeFinite(spec.damageTakenBonusPct, 'vulnerable damageTakenBonusPct');
       ticksFromSeconds(positiveFinite(spec.durationSeconds, 'vulnerable durationSeconds'), rate);
+      return;
+    case 'poison':
+      nonNegativeFinite(spec.damageMultiplierPerSecond, 'poison damageMultiplierPerSecond');
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'poison durationSeconds'), rate);
+      ticksFromSeconds(positiveFinite(spec.tickIntervalSeconds, 'poison tickIntervalSeconds'), rate);
+      return;
+    case 'volley':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'volley durationSeconds'), rate);
+      return;
+    case 'blast-forge':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'blast-forge durationSeconds'), rate);
+      return;
+    case 'smithing':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'smithing durationSeconds'), rate);
+      return;
+    case 'charted':
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'charted durationSeconds'), rate);
+      return;
+    case 'thorns':
+      unitIntervalPct(spec.reflectPct, false, 'thorns reflectPct');
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'thorns durationSeconds'), rate);
+      return;
+    case 'bleed':
+      safeIntAtLeast(spec.maxStacks, 1, 'bleed maxStacks');
+      nonNegativeFinite(spec.damagePerStackPerSecond, 'bleed damagePerStackPerSecond');
+      nonNegativeFinite(spec.movingMultiplier, 'bleed movingMultiplier');
+      ticksFromSeconds(positiveFinite(spec.durationSeconds, 'bleed durationSeconds'), rate);
       return;
     case 'burn':
       nonNegativeFinite(spec.damageMultiplierPerSecond, 'burn damageMultiplierPerSecond');
@@ -364,6 +548,54 @@ function validateEffect(effect: unknown, rate: number): void {
           rate,
         );
       }
+      return;
+    case 'hunt-strike':
+      positiveFinite(def.damageMultiplier, 'hunt-strike damageMultiplier');
+      safeIntAtLeast(def.splashCells, 0, 'hunt-strike splashCells');
+      return;
+    case 'butcher-return':
+      positiveFinite(def.damageMultiplier, 'butcher-return damageMultiplier');
+      return;
+    case 'echo-of-knowledge':
+      safeIntAtLeast(def.defaultPages, 1, 'echo-of-knowledge defaultPages');
+      positiveFinite(def.defaultDamageMultiplier, 'echo-of-knowledge defaultDamageMultiplier');
+      return;
+    case 'cloud':
+      ticksFromSeconds(positiveFinite(def.durationSeconds, 'cloud durationSeconds'), rate);
+      ticksFromSeconds(positiveFinite(def.pulseIntervalSeconds, 'cloud pulseIntervalSeconds'), rate);
+      safeIntAtLeast(def.forwardCells, 0, 'cloud forwardCells');
+      nonNegativeFinite(def.allyHealPerPulse, 'cloud allyHealPerPulse');
+      nonNegativeFinite(def.enemyDamageMultiplier, 'cloud enemyDamageMultiplier');
+      return;
+    case 'wool-avalanche':
+      safeIntAtLeast(def.pushCells, 0, 'wool-avalanche pushCells');
+      safeIntAtLeast(def.endColumn, 0, 'wool-avalanche endColumn');
+      positiveFinite(def.damageMultiplier, 'wool-avalanche damageMultiplier');
+      positiveFinite(def.bossDamageMultiplier, 'wool-avalanche bossDamageMultiplier');
+      return;
+    case 'stone-wall':
+      positiveFinite(def.maxHp, 'stone-wall maxHp');
+      ticksFromSeconds(positiveFinite(def.durationSeconds, 'stone-wall durationSeconds'), rate);
+      return;
+    case 'cauldron-dip':
+      ticksFromSeconds(positiveFinite(def.durationSeconds, 'cauldron-dip durationSeconds'), rate);
+      positiveFinite(def.shieldMaxHpPct, 'cauldron-dip shieldMaxHpPct');
+      nonNegativeFinite(def.paddedRefill, 'cauldron-dip paddedRefill');
+      ticksFromSeconds(positiveFinite(def.decayPauseSeconds, 'cauldron-dip decayPauseSeconds'), rate);
+      return;
+    case 'vine-patch':
+      ticksFromSeconds(positiveFinite(def.durationSeconds, 'vine-patch durationSeconds'), rate);
+      ticksFromSeconds(positiveFinite(def.rootSeconds, 'vine-patch rootSeconds'), rate);
+      return;
+    case 'pull':
+      if (def.scope !== 'closest-to-base-all-lanes') {
+        throw new TypeError(`Invalid pull scope: ${String((def as { scope?: unknown }).scope)}`);
+      }
+      safeIntAtLeast(def.count, 1, 'pull count');
+      safeIntAtLeast(def.anchorColumnOffset, 0, 'pull anchorColumnOffset');
+      positiveFinite(def.damageMultiplier, 'pull damageMultiplier');
+      validateDamageType(def.damageType);
+      ticksFromSeconds(positiveFinite(def.hookedSeconds, 'pull hookedSeconds'), rate);
       return;
     case 'redirect':
       safeIntAtLeast(def.radius, 0, 'redirect radius');

@@ -263,6 +263,11 @@ function runTimer(ctx: Context, timer: Timer): void {
   }
 }
 
+/** A standing Stone Wall (T-16 Mason) occupies its cell even though it is not an occupancy entry. */
+function isWalled(battle: BattleState, cell: { readonly row: number; readonly column: number }): boolean {
+  return battle.abilities?.walls.some(w => w.lane === cell.row && w.column === cell.column && w.hp > 0) ?? false;
+}
+
 function applyResourceCommand(ctx: Context, command: ResourceCommand): string | undefined {
   const { state, battle, config } = ctx;
   switch (command.type) {
@@ -277,6 +282,7 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
         throw error;
       }
       if (battle.occupancy[index] !== null) return 'occupied-cell';
+      if (isWalled(battle, command.cell)) return 'occupied-cell';
       if ((definition.summonCooldownSeconds ?? 0) > 0) {
         const readyTick = state.summonCooldownUntilTick?.get(definition.id) ?? 0;
         if (ctx.tick < readyTick) return 'summon-on-cooldown';
@@ -324,6 +330,7 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
         return 'same-cell';
       }
       if (battle.occupancy[targetIndex] !== null) return 'occupied-cell';
+      if (isWalled(battle, command.targetCell)) return 'occupied-cell';
       if (config.fusionGloveCooldownSeconds > 0) {
         const readyTick = state.gloveCooldownUntilTick ?? 0;
         if (ctx.tick < readyTick) return 'glove-on-cooldown';

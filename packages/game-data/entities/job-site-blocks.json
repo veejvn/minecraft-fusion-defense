@@ -1,0 +1,15 @@
+[
+  { "id": "composter", "name": "Composter", "status": "prototype", "professionId": "farmer", "priceEmerald": null },
+  { "id": "barrel", "name": "Barrel", "status": "prototype", "professionId": "fisherman", "priceEmerald": null },
+  { "id": "fletching_table", "name": "Fletching Table", "status": "prototype", "professionId": "fletcher", "priceEmerald": null },
+  { "id": "lectern", "name": "Lectern", "status": "prototype", "professionId": "librarian", "priceEmerald": null },
+  { "id": "brewing_stand", "name": "Brewing Stand", "status": "prototype", "professionId": "cleric", "priceEmerald": null },
+  { "id": "blast_furnace", "name": "Blast Furnace", "status": "prototype", "professionId": "armorer", "priceEmerald": null },
+  { "id": "grindstone", "name": "Grindstone", "status": "prototype", "professionId": "weaponsmith", "priceEmerald": null },
+  { "id": "smithing_table", "name": "Smithing Table", "status": "prototype", "professionId": "toolsmith", "priceEmerald": null },
+  { "id": "smoker", "name": "Smoker", "status": "prototype", "professionId": "butcher", "priceEmerald": null },
+  { "id": "cauldron", "name": "Cauldron", "status": "prototype", "professionId": "leatherworker", "priceEmerald": null },
+  { "id": "loom", "name": "Loom", "status": "prototype", "professionId": "shepherd", "priceEmerald": null },
+  { "id": "cartography_table", "name": "Cartography Table", "status": "prototype", "professionId": "cartographer", "priceEmerald": null },
+  { "id": "stonecutter", "name": "Stonecutter", "status": "prototype", "professionId": "mason", "priceEmerald": null }
+]

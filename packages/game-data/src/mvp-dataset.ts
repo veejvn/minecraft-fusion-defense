@@ -42,6 +42,9 @@ export const abilityTargetScopeSchema = z.enum([
   'first-enemy-per-lane',
   'highest-hp-same-lane',
   'ally-3x3',
+  'closest-to-base-all-lanes',
+  'area-3x3-two-cells-ahead',
+  'column-ahead',
 ]);
 
 const instantDamageScopeSchema = z.enum([
@@ -81,6 +84,16 @@ export const attachedStatusSpecSchema = z.discriminatedUnion('kind', [
     durationSeconds: positiveNumberSchema,
   }),
   z.strictObject({
+    kind: z.literal('root'),
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('seeded'),
+    durationSeconds: positiveNumberSchema,
+    stacksToRoot: z.number().int().min(1),
+    rootDurationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
     kind: z.literal('vulnerable'),
     damageTakenBonusPct: nonNegativeNumberSchema,
     durationSeconds: positiveNumberSchema,
@@ -93,14 +106,103 @@ export const attachedStatusSpecSchema = z.discriminatedUnion('kind', [
     damageType: z.literal('fire').optional(),
   }),
   z.strictObject({
+    kind: z.literal('poison'),
+    damageMultiplierPerSecond: positiveNumberSchema,
+    durationSeconds: positiveNumberSchema,
+    tickIntervalSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('volley'),
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
     kind: z.literal('buff'),
     attackSpeedBonusPct: nonNegativeNumberSchema,
     attackDamageBonusPct: nonNegativeNumberSchema,
     durationSeconds: positiveNumberSchema,
   }),
+  z.strictObject({
+    kind: z.literal('blast-forge'),
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('thorns'),
+    reflectPct: positiveUnitIntervalSchema,
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('smithing'),
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('charted'),
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('bleed'),
+    maxStacks: z.number().int().min(1),
+    durationSeconds: positiveNumberSchema,
+    damagePerStackPerSecond: positiveNumberSchema,
+    movingMultiplier: positiveNumberSchema,
+  }),
 ]);
 
 export const abilityEffectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('vine-patch'),
+    durationSeconds: positiveNumberSchema,
+    rootSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('hunt-strike'),
+    damageMultiplier: positiveNumberSchema,
+    splashCells: nonNegativeIntegerSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('butcher-return'),
+    damageMultiplier: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('echo-of-knowledge'),
+    defaultPages: positiveIntegerSchema,
+    defaultDamageMultiplier: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('cloud'),
+    durationSeconds: positiveNumberSchema,
+    pulseIntervalSeconds: positiveNumberSchema,
+    forwardCells: nonNegativeIntegerSchema,
+    allyHealPerPulse: nonNegativeNumberSchema,
+    enemyDamageMultiplier: nonNegativeNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('wool-avalanche'),
+    pushCells: nonNegativeIntegerSchema,
+    endColumn: nonNegativeIntegerSchema,
+    damageMultiplier: positiveNumberSchema,
+    bossDamageMultiplier: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('stone-wall'),
+    maxHp: positiveNumberSchema,
+    durationSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('cauldron-dip'),
+    durationSeconds: positiveNumberSchema,
+    shieldMaxHpPct: positiveNumberSchema,
+    paddedRefill: nonNegativeNumberSchema,
+    decayPauseSeconds: positiveNumberSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('pull'),
+    scope: z.literal('closest-to-base-all-lanes'),
+    count: z.number().int().min(1),
+    anchorColumnOffset: z.number().int().min(0),
+    damageMultiplier: positiveNumberSchema,
+    damageType: abilityDamageTypeSchema,
+    hookedSeconds: positiveNumberSchema,
+  }),
   z.strictObject({
     kind: z.literal('instant-damage'),
     scope: instantDamageScopeSchema,

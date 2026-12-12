@@ -13,7 +13,9 @@ export type FusionFailureReason =
   | 'glove-on-cooldown'
   | 'defender-unavailable'
   | 'summon-on-cooldown'
-  | 'insufficient-energy';
+  | 'insufficient-energy'
+  | 'no-item-recipe'
+  | 'item-unavailable';
 
 export type FusionOutcome =
   | {
@@ -31,6 +33,8 @@ export type FusionOutcome =
 
 export type FusionState = {
   outcome: FusionOutcome | null;
+  /** Remaining Item counts for this battle (T-16 Phase 2). Absent when the session has no item recipes. */
+  itemStock?: Record<string, number>;
 };
 
 export type FusionCommand =
@@ -43,9 +47,15 @@ export type FusionCommand =
       readonly type: 'summon-fuse';
       readonly definitionId: string;
       readonly targetId: EntityId;
+    }
+  | {
+      readonly type: 'fuse-item';
+      readonly itemId: string;
+      readonly targetId: EntityId;
     };
 
 /** Create initial per-battle fusion outcome tracking state. */
-export function createFusionState(): FusionState {
-  return { outcome: null };
+export function createFusionState(initialItemStock?: Readonly<Record<string, number>>): FusionState {
+  if (initialItemStock === undefined) return { outcome: null };
+  return { outcome: null, itemStock: { ...initialItemStock } };
 }

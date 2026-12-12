@@ -66,3 +66,10 @@ export type {
   MvpWaveData,
   PlaytestPresetSyncInput,
 } from './mvp-dataset';
+export {
+  jobSiteBlockSchema,
+  professionAbilitySchema,
+  professionDefenderSchema,
+  professionStatusSchema,
+} from './schemas/profession';
+export type { JobSiteBlock, ProfessionAbility, ProfessionDefender } from './schemas/profession';

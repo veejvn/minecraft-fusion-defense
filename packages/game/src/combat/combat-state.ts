@@ -17,6 +17,18 @@ export interface CombatEntityState {
   movedTicks?: number;
   lastMoveSpeed?: number;
   lastAttackSpeed?: number;
+  /** Fishing Hook (T-16 Fisherman): the Enemy currently held on this Defender's line, or null. */
+  hookTargetId?: EntityId | null;
+  /** Fletcher (T-16): shots fired so far; every 4th shot carries the Enchanted Arrow. */
+  shotCount?: number;
+  /** Ticks since this entity last took post-mitigation damage; undefined if it never has (T-16 Padded Layer). */
+  ticksSinceHit?: number;
+  /** Ticks until this Defender's next passive pulse (Regeneration Aura or Padded Layer). */
+  passiveTicks?: number;
+  /** Set once an Enemy has been checked for Explorer's Map (T-16 Cartographer) on entering the battle. */
+  spawnSeen?: boolean;
+  /** Ticks left during which a Wool Avalanche-pushed Enemy counts as moving (T-16 Shepherd, for Bleed). */
+  displacedTicks?: number;
 }
 
 export interface CombatState {

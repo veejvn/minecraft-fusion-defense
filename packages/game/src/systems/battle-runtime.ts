@@ -268,7 +268,7 @@ export class BattleRuntime {
       ...initial,
       ...(session ? { resources: createResourceState() } : {}),
       ...(combatSession ? { combat: createCombatState() } : {}),
-      ...(fusionSession ? { fusion: createFusionState() } : {}),
+      ...(fusionSession ? { fusion: createFusionState(fusionSession.initialItemStock) } : {}),
       ...(waveSession ? { waves: createWaveState() } : {}),
       ...(abilitySession ? { abilities: createAbilityState() } : {}),
     };
@@ -312,7 +312,7 @@ export class BattleRuntime {
         applyCombatCommand(state, combatSession, command, event.id);
         return;
       }
-      if (command.type === 'fuse' || command.type === 'summon-fuse') {
+      if (command.type === 'fuse' || command.type === 'summon-fuse' || command.type === 'fuse-item') {
         if (!state.fusion || !fusionSession) throw new Error('Fusion session unavailable');
         applyFusionCommand(
           state,
@@ -632,6 +632,7 @@ export class BattleRuntime {
           command.type === 'claim-village-chest' ||
           command.type === 'fuse' ||
           command.type === 'summon-fuse' ||
+          command.type === 'fuse-item' ||
           command.type === 'move-defender' ||
           command.type === 'activate-ability'))
     ) {
