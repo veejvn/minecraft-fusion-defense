@@ -9,7 +9,7 @@
     "basicAttackName": "Seed Shot",
     "passiveName": "Rooted Ground",
     "abilityId": "harvest_growth",
-    "stats": { "maxHp": 300, "damage": 18, "attackSpeed": 1.0, "attackRange": 5, "armor": 0 },
+    "stats": { "maxHp": 300, "damage": 22, "attackSpeed": 1.0, "attackRange": 5, "armor": 0 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -22,7 +22,7 @@
     "basicAttackName": "Fishing Hook",
     "passiveName": "Hooked",
     "abilityId": "deep_sea_catch",
-    "stats": { "maxHp": 350, "damage": 30, "attackSpeed": 1.0, "attackRange": 4, "armor": 2 },
+    "stats": { "maxHp": 350, "damage": 28, "attackSpeed": 0.95, "attackRange": 4, "armor": 3 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -35,7 +35,7 @@
     "basicAttackName": "Precision Arrow",
     "passiveName": "Enchanted Arrow",
     "abilityId": "infinity_volley",
-    "stats": { "maxHp": 220, "damage": 30, "attackSpeed": 1.1, "attackRange": "battlefield", "armor": 0 },
+    "stats": { "maxHp": 220, "damage": 26, "attackSpeed": 1.05, "attackRange": "battlefield", "armor": 0 },
     "targeting": "CLOSEST_TO_BASE",
     "targetingNote": "Global Focus: nearest to base across all lanes"
   },
@@ -49,7 +49,7 @@
     "basicAttackName": "Enchanted Page",
     "passiveName": "Enchanting Aura",
     "abilityId": "echo_of_knowledge",
-    "stats": { "maxHp": 260, "damage": 20, "attackSpeed": 0.8, "attackRange": 7, "armor": 0 },
+    "stats": { "maxHp": 270, "damage": 24, "attackSpeed": 0.85, "attackRange": 7, "armor": 0 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -62,7 +62,7 @@
     "basicAttackName": "Splash Harming",
     "passiveName": "Regeneration Aura",
     "abilityId": "lingering_brew",
-    "stats": { "maxHp": 280, "damage": 15, "attackSpeed": 0.7, "attackRange": 4, "armor": 0 },
+    "stats": { "maxHp": 290, "damage": 18, "attackSpeed": 0.8, "attackRange": 4, "armor": 0 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -75,7 +75,7 @@
     "basicAttackName": "Hot Ingot",
     "passiveName": "Forged Plating",
     "abilityId": "blast_forge",
-    "stats": { "maxHp": 400, "damage": 25, "attackSpeed": 0.8, "attackRange": 4, "armor": 6 },
+    "stats": { "maxHp": 380, "damage": 25, "attackSpeed": 0.8, "attackRange": 4, "armor": 4 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -88,7 +88,7 @@
     "basicAttackName": "Honed Cleave",
     "passiveName": "Bloodthirst",
     "abilityId": "hunt_and_return",
-    "stats": { "maxHp": 450, "damage": 40, "attackSpeed": 0.8, "attackRange": 1.5, "armor": 4 },
+    "stats": { "maxHp": 460, "damage": 38, "attackSpeed": 0.85, "attackRange": 1.5, "armor": 5 },
     "targeting": null,
     "targetingNote": "Any Enemy within range"
   },
@@ -102,7 +102,7 @@
     "basicAttackName": "Hammer Strike",
     "passiveName": "Tool Belt",
     "abilityId": "smithing_share",
-    "stats": { "maxHp": 420, "damage": 32, "attackSpeed": 1.0, "attackRange": 1.2, "armor": 5 },
+    "stats": { "maxHp": 440, "damage": 35, "attackSpeed": 1.0, "attackRange": 1.3, "armor": 5 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -115,7 +115,7 @@
     "basicAttackName": "Cleaver Toss",
     "passiveName": "Prime Cut",
     "abilityId": "butchers_return",
-    "stats": { "maxHp": 300, "damage": 35, "attackSpeed": 0.9, "attackRange": 4, "armor": 0 },
+    "stats": { "maxHp": 320, "damage": 36, "attackSpeed": 0.9, "attackRange": 4, "armor": 2 },
     "targeting": null,
     "targetingNote": "Prefers Enemies below the execute threshold, then nearest"
   },
@@ -129,7 +129,7 @@
     "basicAttackName": "Leather Lash",
     "passiveName": "Padded Layer",
     "abilityId": "cauldron_dip",
-    "stats": { "maxHp": 320, "damage": 20, "attackSpeed": 1.0, "attackRange": 2, "armor": 2 },
+    "stats": { "maxHp": 320, "damage": 22, "attackSpeed": 1.0, "attackRange": 2.2, "armor": 2 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -142,7 +142,7 @@
     "basicAttackName": "Shear Snip",
     "passiveName": "Bleeding Cut",
     "abilityId": "wool_avalanche",
-    "stats": { "maxHp": 330, "damage": 14, "hitsPerAttack": 2, "attackSpeed": 0.9, "attackRange": 1.2, "armor": 2 },
+    "stats": { "maxHp": 360, "damage": 16, "hitsPerAttack": 2, "attackSpeed": 0.9, "attackRange": 2, "armor": 3 },
     "targeting": "CLOSEST_TO_DEFENDER"
   },
   {
@@ -155,7 +155,7 @@
     "basicAttackName": "Compass Needle",
     "passiveName": "Explorer's Map",
     "abilityId": "charted_weakness",
-    "stats": { "maxHp": 240, "damage": 22, "attackSpeed": 0.9, "attackRange": 9, "armor": 0 },
+    "stats": { "maxHp": 250, "damage": 24, "attackSpeed": 0.95, "attackRange": 9, "armor": 0 },
     "targeting": null,
     "targetingNote": "Furthest from base within its lane"
   },
@@ -169,7 +169,7 @@
     "basicAttackName": "Stone Brick Toss",
     "passiveName": "Shatter",
     "abilityId": "stone_wall",
-    "stats": { "maxHp": 380, "damage": 30, "attackSpeed": 0.8, "attackRange": 5, "armor": 4 },
+    "stats": { "maxHp": 380, "damage": 32, "attackSpeed": 0.8, "attackRange": 5, "armor": 4 },
     "targeting": "CLOSEST_TO_DEFENDER",
     "targetingNote": "Arc attack; attackRange is the arc reach"
   }

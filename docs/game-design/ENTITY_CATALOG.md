@@ -35,7 +35,7 @@ Each Defender Definition must include: stable ID, display name, tier, role, HP, 
 
 - Theo [PGD-03](../decisions/PGD-03-EMERALD-VILLAGER-ECONOMY.md) và [T-14 Plan](../development/T-14-EMERALD-VILLAGER-ECONOMY-PLAN.md), tài nguyên triệu hồi chuyển sang **Emerald (`EM`)** và bổ sung Economy Defender:
   - **`villager` (Base — Tier 1, mở từ đầu):** `50 EM`, `5s CD`, `100 HP`, `4s` đẻ lứa đầu rồi `50 EM / 8s` (Collectible Item, click/hover nhặt); Special Ability: `emerald_harvest` (`+200 EM`). *Giá trị đã cân bằng 2026-11-30 (ban đầu PGD-03: 150 HP, 25 EM/8s, +150 EM).*
-  - **`master_trader` (Fusion — Tier 2, `Villager + Villager`):** `300 HP`, `4s` đẻ lứa đầu rồi `2 × 25 = 50 EM / 8s`; Special Ability: `grand_caravan` (`+250 EM`).
+  - **`master_trader` (Fusion — Tier 2, `Villager + Villager`):** `300 HP`, `4s` đẻ lứa đầu rồi `2 × 45 = 90 EM / 8s`; Special Ability: `grand_caravan` (`+250 EM`).
 
 ## 3. Fusion Defender catalog (15 Confirmed Tier-2 Defenders — 2026-11-23)
 
@@ -61,15 +61,15 @@ Each Defender Definition must include: stable ID, display name, tier, role, HP, 
 
 ### Frost Guardian
 
-- ID: `frost_guardian`; attack concept: Frozen Slam, melee/area attack applying Slow.
+- ID: `frost_guardian`; attack concept: Frozen Slam, melee/area attack applying Slow (`-40%`, `2.5s`, hệ Ice).
 - Special Ability: Glacial Fortress, temporary Shield plus nearby Slow.
-- **Giá trị đã cân bằng (2026-11-30):** HP 750, damage 38, attack speed 0.75/s, range 2 cells, armor 6, targeting `CLOSEST_TO_DEFENDER`.
+- **Giá trị đã cân bằng:** HP 750, damage 38, attack speed 0.75/s, range 2 cells, armor 6, targeting `CLOSEST_TO_DEFENDER`.
 
 ### Flame Fang
 
-- ID: `flame_fang`; attack concept: Burning Bite, fast melee attack applying Burn.
+- ID: `flame_fang`; attack concept: Burning Bite, fast melee attack applying Burn (`30% AD/s`, `3s`, hệ Fire).
 - Special Ability: Wildfire Rush, burst of rapid attacks with Burn.
-- **Giá trị đã cân bằng (2026-11-30):** HP 400, damage 45, attack speed 1.7/s, range 1.5 cells, armor 2, targeting `CLOSEST_TO_DEFENDER`.
+- **Giá trị đã cân bằng:** HP 400, damage 50, attack speed 1.7/s, range 1.5 cells, armor 2, targeting `CLOSEST_TO_DEFENDER`.
 
 Toàn bộ chỉ số chiến đấu, targeting và chi phí hiện hành của mọi Defender/Enemy nằm trong `GAME_BALANCING.md` §4–§6 (nguồn `packages/game-data`, Owner xác nhận 2026-11-30). **Confirmed:** Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effects tích cực hoặc tiêu cực từ input, có thể tấn công ngay khi có target hợp lệ. Không cộng chỉ số hai input.
 

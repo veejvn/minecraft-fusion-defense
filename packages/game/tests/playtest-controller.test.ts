@@ -499,18 +499,26 @@ describe('PlaytestController (T-10B.1 / T-10B.2 / T-10B.5 / T-14)', () => {
 });
 
 describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => {
-  it('supports all 13 Villager + Job Site Block -> Profession fusions at 50 EM default and rejects non-Villagers or insufficient Emeralds', () => {
+  it('supports all 13 Villager + Job Site Block -> Profession fusions with tiered prices (75-150 EM) and rejects non-Villagers or insufficient Emeralds', () => {
     expect(PLAYTEST_JOB_SITE_BLOCKS_META).toHaveLength(13);
     expect(PLAYTEST_ALL_DEFENDER_META).toHaveLength(35);
-    expect(DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD).toBe(50);
+    expect(DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD).toBe(100);
+
+    const priceByBlock = new Map(PLAYTEST_JOB_SITE_BLOCKS_META.map(b => [b.id, b.defaultPriceEmerald]));
+    expect(priceByBlock.get('composter')).toBe(75);
+    expect(priceByBlock.get('blast_furnace')).toBe(100);
+    expect(priceByBlock.get('stonecutter')).toBe(125);
+    expect(priceByBlock.get('fletching_table')).toBe(150);
 
     const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
-    preset.initialEmeralds = 1000;
+    preset.initialEmeralds = 2000;
     preset.fusionGloveCooldownSeconds = 0;
 
     const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
     expect(controller.getSnapshot().jobSiteBlockCards).toHaveLength(13);
-    expect(controller.getSnapshot().jobSiteBlockCards.every(c => c.priceEmerald === 50)).toBe(true);
+    expect(
+      controller.getSnapshot().jobSiteBlockCards.every(c => c.priceEmerald === priceByBlock.get(c.id)),
+    ).toBe(true);
 
     // Fusing a block onto a non-Villager (Iron Golem) must fail cleanly without spending Emeralds.
     expect(controller.placeDefender('iron_golem', { row: 0, column: 0 }, true)).toBe(true);
@@ -520,9 +528,9 @@ describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => 
     expect(controller.fuseJobSiteBlock('composter', golemId, false)).toBe(true); // enqueued
     controller.stepMs(50); // rejected in runtime
     expect(controller.getSnapshot().defenders.find(d => d.id === golemId)?.definitionId).toBe('iron_golem');
-    expect(controller.getSnapshot().energy).toBe(1000);
+    expect(controller.getSnapshot().energy).toBe(2000);
 
-    // Fuse all 13 Job Site Blocks onto placed Villagers at 50 EM each.
+    // Fuse all 13 Job Site Blocks onto placed Villagers, verifying exact tiered Emerald deduction.
     for (let idx = 0; idx < PLAYTEST_JOB_SITE_BLOCKS_META.length; idx++) {
       const block = PLAYTEST_JOB_SITE_BLOCKS_META[idx]!;
       const cell = { row: Math.floor((idx + 1) / 10), column: (idx + 1) % 10 };
@@ -540,10 +548,10 @@ describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => 
         d => d.row === cell.row && d.column === cell.column,
       );
       expect(fused?.definitionId).toBe(block.professionId);
-      expect(controller.getSnapshot().energy).toBe(energyBefore - 50);
+      expect(controller.getSnapshot().energy).toBe(energyBefore - block.defaultPriceEmerald);
     }
 
-    // With 350 EM remaining (1000 - 13 * 50), test insufficient EM rejection vs Free Sandbox bypass.
+    // Test insufficient EM rejection vs Free Sandbox bypass.
     preset.initialEmeralds = 25;
     preset.jobSiteBlocks = preset.jobSiteBlocks?.map(b =>
       b.id === 'composter' ? { ...b, priceEmerald: 75 } : b,
@@ -589,7 +597,7 @@ describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => 
 
     const snap = controller.getSnapshot();
     expect(snap.walls).toHaveLength(5);
-    expect(snap.walls.every(w => w.column === 2 && w.hp === 400)).toBe(true);
+    expect(snap.walls.every(w => w.column === 2 && w.hp === 320)).toBe(true);
     expect(snap.vinePatches).toHaveLength(5);
     expect(snap.clouds).toHaveLength(1);
     expect(snap.clouds[0]).toMatchObject({ centerRow: 2, centerColumn: 3, radius: 1 });
@@ -610,5 +618,296 @@ describe('PlaytestController T-16 Phase 6 Professions & Job Site Blocks', () => 
     expect(merged.defenders).toHaveLength(22);
     expect(merged.abilities).toHaveLength(22);
     expect(merged.fusionRecipes).toHaveLength(16);
+  });
+
+  it('does not trigger or require Fusion Glove Move cooldown when fusing a Job Site Block onto a Villager', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    preset.initialEmeralds = 500;
+    preset.fusionGloveCooldownSeconds = 15;
+
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+    expect(controller.placeDefender('villager', { row: 0, column: 0 }, true)).toBe(true);
+    expect(controller.placeDefender('villager', { row: 1, column: 0 }, true)).toBe(true);
+    controller.stepMs(50);
+
+    // 1. Applying a Job Site Block onto Villager #1 must leave Fusion Glove ready (not on cooldown).
+    const v1 = controller.getSnapshot().defenders.find(d => d.row === 0 && d.column === 0)!;
+    expect(controller.fuseJobSiteBlock('composter', v1.id, false)).toBe(true);
+    controller.stepMs(50);
+
+    const afterBlockSnap = controller.getSnapshot();
+    expect(afterBlockSnap.defenders.find(d => d.row === 0 && d.column === 0)?.definitionId).toBe('farmer');
+    expect(afterBlockSnap.energy).toBe(425);
+    expect(afterBlockSnap.gloveCooldown.onCooldown).toBe(false);
+    expect(afterBlockSnap.gloveCooldown.remainingSeconds).toBe(0);
+
+    // 2. Use Fusion Glove to move Farmer to put Glove on 15s cooldown.
+    const farmer = afterBlockSnap.defenders.find(d => d.definitionId === 'farmer')!;
+    expect(controller.moveDefender(farmer.id, { row: 0, column: 1 })).toBe(true);
+    controller.stepMs(50);
+    expect(controller.getSnapshot().gloveCooldown.onCooldown).toBe(true);
+
+    // 3. Even while Fusion Glove is on cooldown, Job Site Block fusion onto Villager #2 still succeeds.
+    const v2 = controller.getSnapshot().defenders.find(d => d.row === 1 && d.column === 0)!;
+    expect(controller.fuseJobSiteBlock('barrel', v2.id, false)).toBe(true);
+    controller.stepMs(50);
+    const finalSnap = controller.getSnapshot();
+    expect(finalSnap.defenders.find(d => d.row === 1 && d.column === 0)?.definitionId).toBe('fisherman');
+    expect(finalSnap.energy).toBe(325);
+  });
+
+  it('clears and bypasses Summon, Fusion Glove, and Ability cooldowns when setNoCooldown(true) is enabled', () => {
+    const preset = createCampaignPlaytestPreset();
+    preset.initialEmeralds = 1000;
+    preset.fusionGloveCooldownSeconds = 15;
+    preset.abilities = preset.abilities.map(a =>
+      a.ownerDefenderId === 'iron_golem' ? { ...a, cooldownSeconds: 10 } : a,
+    );
+
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+    expect(controller.grantCrystals()).toBe(true);
+
+    // Put Iron Golem summon, Fusion Glove move, and Iron Bastion ability on cooldown.
+    expect(controller.placeDefender('iron_golem', { row: 0, column: 0 }, false)).toBe(true);
+    controller.stepMs(50);
+    const golemId = controller.getSnapshot().defenders[0]!.id;
+    expect(controller.moveDefender(golemId, { row: 0, column: 1 })).toBe(true);
+    expect(controller.activateAbility(golemId)).toBe(true);
+    controller.stepMs(50);
+
+    const cooledSnap = controller.getSnapshot();
+    expect(cooledSnap.baseDefenderCards.find(c => c.id === 'iron_golem')?.onCooldown).toBe(true);
+    expect(cooledSnap.gloveCooldown.onCooldown).toBe(true);
+    expect(cooledSnap.defenders[0]!.cooldownTicks).toBeGreaterThan(0);
+
+    // Enable No Cooldown -> immediately clears all 3 cooldowns and bypasses future cooldowns.
+    controller.setNoCooldown(true);
+    controller.stepMs(50);
+
+    const noCdSnap = controller.getSnapshot();
+    expect(noCdSnap.noCooldown).toBe(true);
+    expect(noCdSnap.baseDefenderCards.find(c => c.id === 'iron_golem')?.onCooldown).toBe(false);
+    expect(noCdSnap.gloveCooldown.onCooldown).toBe(false);
+    expect(noCdSnap.defenders[0]!.cooldownTicks).toBe(0);
+
+    // Back-to-back Iron Golem summon, Glove move, and Ability cast all succeed with 0 CD.
+    expect(controller.placeDefender('iron_golem', { row: 1, column: 0 }, false)).toBe(true);
+    expect(controller.moveDefender(golemId, { row: 0, column: 2 })).toBe(true);
+    expect(controller.activateAbility(golemId)).toBe(true);
+    controller.stepMs(50);
+
+    const afterBypassSnap = controller.getSnapshot();
+    expect(afterBypassSnap.defenders).toHaveLength(2);
+    expect(afterBypassSnap.baseDefenderCards.find(c => c.id === 'iron_golem')?.onCooldown).toBe(false);
+    expect(afterBypassSnap.gloveCooldown.onCooldown).toBe(false);
+    expect(afterBypassSnap.defenders.every(d => d.cooldownTicks === 0)).toBe(true);
+
+    // Disabling No Cooldown restores normal cooldown enforcement.
+    controller.setNoCooldown(false);
+    expect(controller.placeDefender('iron_golem', { row: 2, column: 0 }, false)).toBe(true);
+    controller.stepMs(50);
+    expect(controller.getSnapshot().baseDefenderCards.find(c => c.id === 'iron_golem')?.onCooldown).toBe(true);
+  });
+});
+
+describe('Game Balance Verification (MVP Tier-2 + T-16 Professions)', () => {
+  it('produces 90 EM per cycle from Master Trader (2 x 45 EM drops)', () => {
+    const preset = createCampaignPlaytestPreset();
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    expect(controller.placeDefender('master_trader', { row: 0, column: 0 }, true)).toBe(true);
+    controller.stepMs(50);
+
+    // Advance 4.1s (82 ticks) past Master Trader's initialDelaySeconds (4s)
+    for (let i = 0; i < 82; i++) controller.stepMs(50);
+    const drops = controller.getSnapshot().items.filter(item => item.kind === 'energy');
+    expect(drops).toHaveLength(2);
+    expect(drops.reduce((sum, item) => sum + item.amount, 0)).toBe(90);
+  });
+
+  it('applies elemental & CC basicAttackStatus on balanced Tier-2 Fusion Defenders', () => {
+    const preset = createCampaignPlaytestPreset();
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    // Place 5 representative Tier-2 Fusions on separate lanes with distant Zombies/Husks
+    expect(controller.placeDefender('steel_guardian', { row: 0, column: 8 }, true)).toBe(true);
+    expect(controller.placeDefender('ice_golem', { row: 1, column: 3 }, true)).toBe(true);
+    expect(controller.placeDefender('infernal_archon', { row: 2, column: 1 }, true)).toBe(true);
+    expect(controller.placeDefender('frostfang', { row: 3, column: 8 }, true)).toBe(true);
+    expect(controller.placeDefender('steam_warden', { row: 4, column: 6 }, true)).toBe(true);
+
+    expect(controller.spawnEnemy('husk', 0)).toBe(true);
+    expect(controller.spawnEnemy('husk', 1)).toBe(true);
+    expect(controller.spawnEnemy('husk', 2)).toBe(true);
+    expect(controller.spawnEnemy('husk', 3)).toBe(true);
+    expect(controller.spawnEnemy('husk', 4)).toBe(true);
+
+    // Step 30 ticks (1.5s): all 5 Husks are alive and carrying their respective status effects
+    for (let i = 0; i < 30; i++) controller.stepMs(50);
+    const enemies = controller.getSnapshot().enemies;
+    const byLane = (lane: number) => enemies.find(e => e.lane === lane);
+
+    expect(byLane(0)?.isStunned).toBe(true);
+    expect(byLane(1)?.slowPct).toBeCloseTo(0.45);
+    expect(byLane(2)?.burnCount).toBeGreaterThanOrEqual(1);
+    expect(byLane(3)?.slowPct).toBeCloseTo(0.35);
+    expect(byLane(4)?.burnCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('prevents Armorer Forged Plating + Blast Forge from granting full damage immunity on Steel Guardian', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    expect(controller.grantCrystals()).toBe(true);
+    expect(controller.placeDefender('steel_guardian', { row: 0, column: 9 }, true)).toBe(true);
+    expect(controller.placeDefender('armorer', { row: 1, column: 8 }, true)).toBe(true);
+    controller.stepMs(50);
+
+    // 1. Pillager (15 dmg) vs Steel Guardian (10 armor + 3 Forged Plating = 13) -> still takes 2 dmg/shot
+    expect(controller.spawnEnemy('pillager', 0)).toBe(true);
+    for (let i = 0; i < 60; i++) controller.stepMs(50);
+    const sgBeforeForge = controller.getSnapshot().defenders.find(d => d.definitionId === 'steel_guardian')!;
+    expect(sgBeforeForge.hp).toBeLessThan(sgBeforeForge.maxHp);
+
+    // 2. Activate Blast Forge (+6 total Plating = 16 armor) vs Zombie (20 dmg) -> still takes 4 dmg/shot
+    const armorerId = controller.getSnapshot().defenders.find(d => d.definitionId === 'armorer')!.id;
+    expect(controller.activateAbility(armorerId)).toBe(true);
+    const hpAtForgeStart = controller.getSnapshot().defenders.find(d => d.definitionId === 'steel_guardian')!.hp;
+    expect(controller.spawnEnemy('zombie', 0)).toBe(true);
+    for (let i = 0; i < 60; i++) controller.stepMs(50);
+    const sgAfterForge = controller.getSnapshot().defenders.find(d => d.definitionId === 'steel_guardian')!;
+    expect(sgAfterForge.hp).toBeLessThan(hpAtForgeStart);
+  });
+
+  it('clears full 5-Wave Grassland Campaign-parity playtest using Villager + Job Site Block Professions', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    const controller = new PlaytestController({
+      preset,
+      mode: 'five-waves',
+      showAuxLanes: true,
+      allowMultiLaneWaves: true,
+    });
+
+    const targetJobs: ReadonlyArray<{ readonly row: number; readonly col: number; readonly blockId: string }> = [
+      { row: 2, col: 1, blockId: 'fletching_table' },
+      { row: 1, col: 1, blockId: 'composter' },
+      { row: 3, col: 1, blockId: 'cartography_table' },
+      { row: 0, col: 1, blockId: 'smoker' },
+      { row: 4, col: 1, blockId: 'stonecutter' },
+      { row: 2, col: 3, blockId: 'blast_furnace' },
+    ];
+    let jobIdx = 0;
+
+    for (let step = 0; step < 1200; step++) {
+      controller.stepMs(250);
+      const snap = controller.getSnapshot();
+      for (const item of snap.items) {
+        controller.collectItem(item.id);
+      }
+      if (snap.terminal !== null) break;
+      if (snap.villageChest.ready) controller.claimVillageChest();
+
+      const afterCollect = controller.getSnapshot();
+      const occupied = new Set(afterCollect.defenders.map(d => `${d.row}:${d.column}`));
+      const villagerCard = afterCollect.baseDefenderCards.find(c => c.id === 'villager')!;
+      const skeletonCard = afterCollect.baseDefenderCards.find(c => c.id === 'skeleton')!;
+
+      // Maintain 3 Villagers in col 0 for Emerald economy
+      const ecoCount = afterCollect.defenders.filter(d => d.definitionId === 'villager').length;
+      if (ecoCount < 3 && villagerCard.canAfford && !villagerCard.onCooldown) {
+        for (const r of [2, 1, 3, 0, 4]) {
+          if (!occupied.has(`${r}:0`)) {
+            controller.placeDefender('villager', { row: r, column: 0 }, false);
+            break;
+          }
+        }
+      } else if (jobIdx < targetJobs.length) {
+        const plan = targetJobs[jobIdx]!;
+        const existingVillager = afterCollect.defenders.find(
+          d => d.row === plan.row && d.column === plan.col && d.definitionId === 'villager',
+        );
+        if (!existingVillager && !occupied.has(`${plan.row}:${plan.col}`)) {
+          if (villagerCard.canAfford && !villagerCard.onCooldown) {
+            controller.placeDefender('villager', { row: plan.row, column: plan.col }, false);
+          }
+        } else if (existingVillager) {
+          const blockCard = afterCollect.jobSiteBlockCards.find(b => b.id === plan.blockId)!;
+          if (blockCard.canAfford) {
+            controller.fuseJobSiteBlock(plan.blockId, existingVillager.id, false);
+            jobIdx++;
+          }
+        }
+      } else if (skeletonCard.canAfford && !skeletonCard.onCooldown) {
+        for (const r of [0, 4, 1, 3, 2]) {
+          if (!occupied.has(`${r}:2`)) {
+            controller.placeDefender('skeleton', { row: r, column: 2 }, false);
+            break;
+          }
+        }
+      }
+
+      const afterAction = controller.getSnapshot();
+      if (afterAction.crystals >= 1 && afterAction.enemies.length > 0) {
+        const caster =
+          afterAction.defenders.find(d => d.definitionId === 'fletcher') ??
+          afterAction.defenders.find(d => d.definitionId === 'cartographer') ??
+          afterAction.defenders.find(d => d.definitionId === 'mason');
+        if (caster) controller.activateAbility(caster.id);
+      }
+    }
+
+    const finalSnap = controller.getSnapshot();
+    expect(finalSnap.terminal).toBe('victory');
+    expect(finalSnap.currentWaveIndex).toBe(4);
+  }, 15000);
+
+  it('allows Shepherd (range 2.0) standing behind Steel Guardian to cleave and apply BLEED to blocked enemies', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    expect(controller.placeDefender('shepherd', { row: 2, column: 7 }, true)).toBe(true);
+    expect(controller.placeDefender('steel_guardian', { row: 2, column: 8 }, true)).toBe(true);
+    expect(controller.spawnEnemy('husk', 2)).toBe(true);
+
+    let observedBleed = false;
+    for (let i = 0; i < 200; i++) {
+      controller.stepMs(50);
+      const husk = controller.getSnapshot().enemies.find(e => e.lane === 2);
+      if (husk?.badges.some(b => b.label.startsWith('BLEED'))) {
+        observedBleed = true;
+        break;
+      }
+    }
+    expect(observedBleed).toBe(true);
+  });
+
+  it('replays Infernal Archon Solar Cataclysm via Librarian Echo of Knowledge at 75% power in /playtest preset', () => {
+    const preset = withProfessionPrototypes(createCampaignPlaytestPreset());
+    preset.enemies.find(e => e.id === 'husk')!.maxHp = 1000;
+    const controller = new PlaytestController({ preset, mode: 'sandbox', showAuxLanes: true });
+
+    expect(controller.grantCrystals()).toBe(true);
+    expect(controller.placeDefender('librarian', { row: 2, column: 1 }, true)).toBe(true);
+    // Place Infernal Archon out of immediate 9-cell attack range? Range 9 from col 0 reaches 9.5, so step 50ms just after spawn at x=10!
+    expect(controller.placeDefender('infernal_archon', { row: 1, column: 0 }, true)).toBe(true);
+    expect(controller.spawnEnemy('husk', 4)).toBe(true);
+    controller.stepMs(50);
+
+    const defs = controller.getSnapshot().defenders;
+    const archonId = defs.find(d => d.definitionId === 'infernal_archon')!.id;
+    const librarianId = defs.find(d => d.definitionId === 'librarian')!.id;
+
+    const hpBefore = controller.getSnapshot().enemies.find(e => e.lane === 4)!.hp;
+    expect(controller.activateAbility(archonId)).toBe(true);
+    controller.stepMs(50);
+    const hpAfterOriginal = controller.getSnapshot().enemies.find(e => e.lane === 4)!.hp;
+    const originalDamage = hpBefore - hpAfterOriginal;
+    expect(originalDamage).toBeCloseTo(72 * 2.5, 6);
+
+    expect(controller.activateAbility(librarianId)).toBe(true);
+    controller.stepMs(50);
+    const hpAfterEcho = controller.getSnapshot().enemies.find(e => e.lane === 4)!.hp;
+    const echoDamage = hpAfterOriginal - hpAfterEcho;
+    expect(echoDamage).toBeCloseTo(originalDamage * 0.75, 6);
   });
 });

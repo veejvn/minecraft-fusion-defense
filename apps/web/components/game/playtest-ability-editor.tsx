@@ -376,6 +376,13 @@ function mergeEffect(base: AbilityEffectDef, raw: unknown): AbilityEffectDef {
         defaultDamageMultiplier: isFinitePositive(candidate.defaultDamageMultiplier)
           ? candidate.defaultDamageMultiplier
           : base.defaultDamageMultiplier,
+        ...(base.echoPowerScale !== undefined || candidate.echoPowerScale !== undefined
+          ? {
+              echoPowerScale: isUnitInterval(candidate.echoPowerScale, false)
+                ? candidate.echoPowerScale
+                : base.echoPowerScale,
+            }
+          : {}),
       };
     case 'butcher-return':
       return {
@@ -797,6 +804,30 @@ export function sanitizeBasicAttackStatus(raw: unknown): AttachedStatusDef | und
             durationSeconds: candidate.durationSeconds,
             tickIntervalSeconds: candidate.tickIntervalSeconds,
             damageType: 'fire',
+          }
+        : undefined;
+    case 'seeded':
+      return isFinitePositive(candidate.durationSeconds) &&
+        isPositiveSafeInt(candidate.stacksToRoot) &&
+        isFinitePositive(candidate.rootDurationSeconds)
+        ? {
+            kind: 'seeded',
+            durationSeconds: candidate.durationSeconds,
+            stacksToRoot: candidate.stacksToRoot,
+            rootDurationSeconds: candidate.rootDurationSeconds,
+          }
+        : undefined;
+    case 'bleed':
+      return isPositiveSafeInt(candidate.maxStacks) &&
+        isFinitePositive(candidate.durationSeconds) &&
+        isFinitePositive(candidate.damagePerStackPerSecond) &&
+        isFinitePositive(candidate.movingMultiplier)
+        ? {
+            kind: 'bleed',
+            maxStacks: candidate.maxStacks,
+            durationSeconds: candidate.durationSeconds,
+            damagePerStackPerSecond: candidate.damagePerStackPerSecond,
+            movingMultiplier: candidate.movingMultiplier,
           }
         : undefined;
     default:
@@ -1500,6 +1531,55 @@ export function PlaytestAbilityEditor({
                     onChange={e => {
                       const v = parseNum(e.target.value, 0, 4, true);
                       if (v !== null) updateEffectAt(idx, { ...effect, radius: v });
+                    }}
+                    style={{ ...inputStyle, marginTop: 3 }}
+                  />
+                </label>
+              </>
+            )}
+
+            {effect.kind === 'echo-of-knowledge' && (
+              <>
+                <label style={{ fontSize: 11, color: '#C084FC' }}>
+                  Echo Power (%)
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={5}
+                    value={Math.round((effect.echoPowerScale ?? 1) * 100)}
+                    onChange={e => {
+                      const v = parsePct(e.target.value, 1, 100);
+                      if (v !== null) updateEffectAt(idx, { ...effect, echoPowerScale: v });
+                    }}
+                    style={{ ...inputStyle, marginTop: 3 }}
+                  />
+                </label>
+                <label style={{ fontSize: 11, color: '#CBD5E1' }}>
+                  Default Pages
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    step={1}
+                    value={effect.defaultPages}
+                    onChange={e => {
+                      const v = parseNum(e.target.value, 1, 30, true);
+                      if (v !== null) updateEffectAt(idx, { ...effect, defaultPages: v });
+                    }}
+                    style={{ ...inputStyle, marginTop: 3 }}
+                  />
+                </label>
+                <label style={{ fontSize: 11, color: '#FDE047' }}>
+                  Default Page (% AD)
+                  <input
+                    type="number"
+                    min={1}
+                    step={10}
+                    value={Math.round(effect.defaultDamageMultiplier * 100)}
+                    onChange={e => {
+                      const v = parsePct(e.target.value, 1);
+                      if (v !== null) updateEffectAt(idx, { ...effect, defaultDamageMultiplier: v });
                     }}
                     style={{ ...inputStyle, marginTop: 3 }}
                   />

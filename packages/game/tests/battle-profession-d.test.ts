@@ -252,4 +252,68 @@ describe('T-16 Phase 4 (Đợt D): Librarian Echo of Knowledge', () => {
     // Echo replays Charted Weakness from the Librarian's cell; the Librarian covers its own 3x3, so the Aura applies.
     expect(chartedOn(game, 2n)[0].remainingTicks).toBeGreaterThanOrEqual(11);
   });
+
+  it('scales replayed ally ability damage and stone-wall HP/duration by echoPowerScale (0.75)', () => {
+    const scaledEcho: AbilityDefinition = {
+      ...echoOfKnowledge,
+      effects: [{ kind: 'echo-of-knowledge', defaultPages: 6, defaultDamageMultiplier: 1.25, echoPowerScale: 0.75 }],
+    };
+    const allyBurst: AbilityDefinition = {
+      id: 'ally_burst',
+      ownerDefenderId: 'cartographer',
+      powerCrystalCost: 1,
+      cooldownSeconds: 0,
+      requiresTarget: false,
+      targetScope: 'all-enemies',
+      effects: [
+        { kind: 'instant-damage', scope: 'all-enemies', damageMultiplier: 2.5, damageType: 'fire', armorPiercing: true },
+      ],
+    };
+    const masonWall: AbilityDefinition = {
+      id: 'mason_wall',
+      ownerDefenderId: 'cartographer',
+      powerCrystalCost: 1,
+      cooldownSeconds: 0,
+      requiresTarget: false,
+      targetScope: 'column-ahead',
+      effects: [{ kind: 'stone-wall', maxHp: 320, durationSeconds: 12 }],
+    };
+
+    // 1. Damage scaling: Cartographer (AD 22) x 2.5 = 55; Echo @ 0.75 deals 41.25.
+    const burstRun = createBattle({
+      defenders: [
+        { def: { ...cartographer, attackRange: 0, explorersMap: undefined }, cell: { row: 0, column: 0 } },
+        { def: { ...librarian, attackRange: 0 }, cell: { row: 1, column: 1 } },
+      ],
+      enemies: [{ lane: 0, position: 5.0 }],
+      abilities: [allyBurst, scaledEcho],
+    });
+    const hp0 = hp(burstRun.game, 2n);
+    burstRun.game.enqueue({ type: 'activate-ability', defenderId: 0n }, 2);
+    burstRun.game.advance(1000);
+    const hpAfterOriginal = hp(burstRun.game, 2n);
+    expect(hp0 - hpAfterOriginal).toBeCloseTo(55, 6);
+
+    burstRun.game.enqueue({ type: 'activate-ability', defenderId: 1n }, 3);
+    burstRun.game.advance(1000);
+    const hpAfterEcho = hp(burstRun.game, 2n);
+    expect(hpAfterOriginal - hpAfterEcho).toBeCloseTo(55 * 0.75, 6);
+
+    // 2. Stone Wall scaling: 320 HP / 12s -> 240 HP / 9s.
+    const wallRun = createBattle({
+      defenders: [
+        { def: { ...cartographer, attackRange: 0, explorersMap: undefined }, cell: { row: 0, column: 0 } },
+        { def: { ...librarian, attackRange: 0 }, cell: { row: 1, column: 1 } },
+      ],
+      abilities: [masonWall, scaledEcho],
+    });
+    wallRun.game.enqueue({ type: 'activate-ability', defenderId: 0n }, 2);
+    wallRun.game.advance(1000);
+    wallRun.game.enqueue({ type: 'activate-ability', defenderId: 1n }, 3);
+    wallRun.game.advance(1000);
+    const librarianWalls = (wallRun.game.snapshot().abilities?.walls ?? []).filter(w => w.ownerId === 1n);
+    expect(librarianWalls).toHaveLength(5);
+    expect(librarianWalls[0].maxHp).toBe(240);
+    expect(librarianWalls[0].remainingTicks).toBe(9);
+  });
 });

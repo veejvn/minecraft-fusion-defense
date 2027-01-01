@@ -42,11 +42,13 @@ export type FusionCommand =
       readonly type: 'fuse';
       readonly sourceId: EntityId;
       readonly targetId: EntityId;
+      readonly ignoreCooldown?: boolean;
     }
   | {
       readonly type: 'summon-fuse';
       readonly definitionId: string;
       readonly targetId: EntityId;
+      readonly ignoreCooldown?: boolean;
     }
   | {
       readonly type: 'fuse-item';

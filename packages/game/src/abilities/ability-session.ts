@@ -158,6 +158,7 @@ export type AbilityEffectDefinition =
       readonly kind: 'echo-of-knowledge';
       readonly defaultPages: number;
       readonly defaultDamageMultiplier: number;
+      readonly echoPowerScale?: number;
     }
   /**
    * Lingering Brew (T-16 Cleric): a 3x3 cloud centred `forwardCells` cells toward spawn in the caster's lane
@@ -559,6 +560,9 @@ function validateEffect(effect: unknown, rate: number): void {
     case 'echo-of-knowledge':
       safeIntAtLeast(def.defaultPages, 1, 'echo-of-knowledge defaultPages');
       positiveFinite(def.defaultDamageMultiplier, 'echo-of-knowledge defaultDamageMultiplier');
+      if (def.echoPowerScale !== undefined) {
+        unitIntervalPct(def.echoPowerScale, false, 'echo-of-knowledge echoPowerScale');
+      }
       return;
     case 'cloud':
       ticksFromSeconds(positiveFinite(def.durationSeconds, 'cloud durationSeconds'), rate);

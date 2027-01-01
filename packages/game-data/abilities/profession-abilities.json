@@ -8,7 +8,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "first-enemy-per-lane",
-    "summary": "One vine patch per lane just ahead of the first Enemy; patch lasts 6s and Roots entering Enemies for 1.5s."
+    "summary": "One vine patch per lane just ahead of the first Enemy; patch lasts 6s and Roots entering Enemies for 2s."
   },
   {
     "id": "deep_sea_catch",
@@ -19,7 +19,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "closest-to-base-all-lanes",
-    "summary": "Reels in the 3 Enemies closest to base from all lanes, 2 cells in front of the Fisherman; 100% Attack Damage and Hooked 1.5s."
+    "summary": "Reels in the 3 Enemies closest to base from all lanes, 2 cells in front of the Fisherman; 120% Attack Damage and Hooked 1.5s."
   },
   {
     "id": "infinity_volley",
@@ -30,7 +30,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "self",
-    "summary": "For 12s: +60% attack speed and every shot carries the Fletcher's arrow effect."
+    "summary": "For 10s: +60% attack speed and every shot carries the Fletcher's arrow effect."
   },
   {
     "id": "echo_of_knowledge",
@@ -41,7 +41,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "self",
-    "summary": "Repeats the latest Special Ability used by an ally inside the Librarian's 3x3 at full power, emitted from the Librarian."
+    "summary": "Repeats the latest Special Ability used by an ally inside the Librarian's 3x3 at 75% power, emitted from the Librarian."
   },
   {
     "id": "lingering_brew",
@@ -52,7 +52,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "area-3x3-two-cells-ahead",
-    "summary": "Brew cloud 3x3 two cells ahead for 6s: allies heal 25 HP/s, Enemies take 50% Attack Damage/s."
+    "summary": "Brew cloud 3x3 two cells ahead for 6s: allies heal 20 HP/s, Enemies take 60% Attack Damage/s."
   },
   {
     "id": "blast_forge",
@@ -63,7 +63,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "ally-3x3",
-    "summary": "For 8s, allies in the 3x3 double Forged Plating Armor and gain 30% Thorns."
+    "summary": "For 8s, allies in the 3x3 double Forged Plating Armor and gain 35% Thorns."
   },
   {
     "id": "hunt_and_return",
@@ -107,7 +107,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "ally-3x3",
-    "summary": "Allies in the 3x3 gain a 30% Max HP Shield for 8s; existing Padded Layer shields refill to max and decay over 8s."
+    "summary": "Allies in the 3x3 gain a 25% Max HP Shield for 8s; existing Padded Layer shields refill to max and decay over 8s."
   },
   {
     "id": "wool_avalanche",
@@ -118,7 +118,7 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "same-lane-enemies-ahead",
-    "summary": "Wool block rolls down the lane at 8 cells/s, pushing each Enemy back 3 cells; bosses take 300% instead."
+    "summary": "Wool block rolls down the lane at 8 cells/s, pushing each Enemy back 3 cells for 120% Attack Damage; bosses take 300% instead."
   },
   {
     "id": "charted_weakness",
@@ -140,6 +140,6 @@
     "cooldownSeconds": 0,
     "requiresTarget": false,
     "targetScope": "column-ahead",
-    "summary": "Builds a 400 HP stone wall across all 5 lanes in the nearest free column ahead of the Mason, lasting 15s."
+    "summary": "Builds a 320 HP stone wall across all 5 lanes in the nearest free column ahead of the Mason, lasting 12s."
   }
 ]

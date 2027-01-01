@@ -57,9 +57,9 @@ export function validateFusionAttempt(
 }
 
 /**
- * Defender + Item Fusion (`fuse-item`, T-16 Phase 2): consumes one Item from the battle's stock
- * and replaces a living Defender whose definition matches the item recipe's input.
- * Free of Energy cost; shares the Fusion Glove cooldown with `fuse`. All checks run before any mutation.
+ * Defender + Item Fusion (`fuse-item`, T-16 Phase 2): consumes one Item from stock (or deducts
+ * direct Emerald cost in /playtest) and replaces a living Defender whose definition matches the
+ * item recipe's input. Does NOT consume Fusion Glove (Move/Fuse) cooldown.
  */
 function applyItemFusion(
   battle: BattleState,
@@ -67,8 +67,6 @@ function applyItemFusion(
   combatSession: CombatSession | undefined,
   command: Extract<FusionCommand, { type: 'fuse-item' }>,
   eventId: string,
-  resourceSession?: ResourceSession,
-  tick?: number,
 ): void {
   const fusion = battle.fusion!;
   const reject = (reason: FusionFailureReason) => {
@@ -89,17 +87,6 @@ function applyItemFusion(
     if (typeof command.energyCost !== 'number' || !Number.isFinite(command.energyCost) || command.energyCost < 0) {
       throw new RangeError('Invalid item fusion energy cost');
     }
-  }
-
-  if (
-    !isFreeSandbox &&
-    resourceSession &&
-    resourceSession.fusionGloveCooldownSeconds > 0 &&
-    battle.resources &&
-    tick !== undefined
-  ) {
-    const readyTick = battle.resources.gloveCooldownUntilTick ?? 0;
-    if (tick < readyTick) return reject('glove-on-cooldown');
   }
 
   if (usesDirectEnergy) {
@@ -143,17 +130,6 @@ function applyItemFusion(
     registerCombatEntity(battle, combatSession, outputEntityId);
   }
 
-  if (
-    !isFreeSandbox &&
-    resourceSession &&
-    resourceSession.fusionGloveCooldownSeconds > 0 &&
-    battle.resources &&
-    tick !== undefined
-  ) {
-    battle.resources.gloveCooldownUntilTick =
-      tick + deadline(resourceSession.fusionGloveCooldownSeconds, resourceSession.rate);
-  }
-
   fusion.outcome = {
     eventId,
     status: 'APPLIED',
@@ -183,7 +159,7 @@ export function applyFusionCommand(
   }
 
   if (command.type === 'fuse-item') {
-    applyItemFusion(battle, session, combatSession, command, eventId, resourceSession, tick);
+    applyItemFusion(battle, session, combatSession, command, eventId);
     return;
   }
 
@@ -228,7 +204,7 @@ export function applyFusionCommand(
       fusion.outcome = { eventId, status: 'REJECTED', reason: 'recipe-unavailable' };
       return;
     }
-    if ((definition.summonCooldownSeconds ?? 0) > 0) {
+    if (!command.ignoreCooldown && (definition.summonCooldownSeconds ?? 0) > 0) {
       const readyTick = battle.resources.summonCooldownUntilTick?.get(definition.id) ?? 0;
       if (tick < readyTick) {
         fusion.outcome = { eventId, status: 'REJECTED', reason: 'summon-on-cooldown' };
@@ -241,7 +217,7 @@ export function applyFusionCommand(
     }
 
     battle.resources.energy -= definition.summonEnergyCost;
-    if ((definition.summonCooldownSeconds ?? 0) > 0) {
+    if (!command.ignoreCooldown && (definition.summonCooldownSeconds ?? 0) > 0) {
       battle.resources.summonCooldownUntilTick ??= new Map();
       battle.resources.summonCooldownUntilTick.set(
         definition.id,
@@ -276,6 +252,7 @@ export function applyFusionCommand(
   }
 
   if (
+    !command.ignoreCooldown &&
     resourceSession &&
     resourceSession.fusionGloveCooldownSeconds > 0 &&
     battle.resources &&
@@ -316,6 +293,7 @@ export function applyFusionCommand(
   }
 
   if (
+    !command.ignoreCooldown &&
     resourceSession &&
     resourceSession.fusionGloveCooldownSeconds > 0 &&
     battle.resources &&

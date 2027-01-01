@@ -166,6 +166,7 @@ export const abilityEffectSchema = z.discriminatedUnion('kind', [
     kind: z.literal('echo-of-knowledge'),
     defaultPages: positiveIntegerSchema,
     defaultDamageMultiplier: positiveNumberSchema,
+    echoPowerScale: positiveUnitIntervalSchema.optional(),
   }),
   z.strictObject({
     kind: z.literal('cloud'),

@@ -49,8 +49,9 @@ export function createResourceState(): ResourceState {
 }
 
 export type ResourceCommand =
-  | { readonly type: 'summon'; readonly definitionId: string; readonly cell: Cell }
-  | { readonly type: 'move-defender'; readonly defenderId: EntityId; readonly targetCell: Cell }
+  | { readonly type: 'summon'; readonly definitionId: string; readonly cell: Cell; readonly ignoreCooldown?: boolean }
+  | { readonly type: 'move-defender'; readonly defenderId: EntityId; readonly targetCell: Cell; readonly ignoreCooldown?: boolean }
+  | { readonly type: 'clear-cooldowns' }
   | { readonly type: 'collect'; readonly id: ItemId }
   | { readonly type: 'claim-village-chest' }
   | { readonly type: 'enemy-reward'; readonly sourceId: EntityId; readonly definitionId: string;
@@ -283,7 +284,7 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
       }
       if (battle.occupancy[index] !== null) return 'occupied-cell';
       if (isWalled(battle, command.cell)) return 'occupied-cell';
-      if ((definition.summonCooldownSeconds ?? 0) > 0) {
+      if (!command.ignoreCooldown && (definition.summonCooldownSeconds ?? 0) > 0) {
         const readyTick = state.summonCooldownUntilTick?.get(definition.id) ?? 0;
         if (ctx.tick < readyTick) return 'summon-on-cooldown';
       }
@@ -294,7 +295,7 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
         kind: 'defender', definitionId: definition.id, cell: command.cell,
       } });
       registerDefenderProducer(ctx, spawnedId, definition.id);
-      if ((definition.summonCooldownSeconds ?? 0) > 0) {
+      if (!command.ignoreCooldown && (definition.summonCooldownSeconds ?? 0) > 0) {
         state.summonCooldownUntilTick ??= new Map();
         state.summonCooldownUntilTick.set(
           definition.id,
@@ -331,7 +332,7 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
       }
       if (battle.occupancy[targetIndex] !== null) return 'occupied-cell';
       if (isWalled(battle, command.targetCell)) return 'occupied-cell';
-      if (config.fusionGloveCooldownSeconds > 0) {
+      if (!command.ignoreCooldown && config.fusionGloveCooldownSeconds > 0) {
         const readyTick = state.gloveCooldownUntilTick ?? 0;
         if (ctx.tick < readyTick) return 'glove-on-cooldown';
       }
@@ -351,10 +352,16 @@ function applyResourceCommand(ctx: Context, command: ResourceCommand): string | 
         if (state.crystals === CRYSTAL_CAP) break;
         if (item.kind === 'crystal' && itemOnCell(item.position, command.targetCell)) collect(state, id);
       }
-      if (config.fusionGloveCooldownSeconds > 0) {
+      if (!command.ignoreCooldown && config.fusionGloveCooldownSeconds > 0) {
         state.gloveCooldownUntilTick =
           ctx.tick + deadline(config.fusionGloveCooldownSeconds, config.rate);
       }
+      return;
+    }
+    case 'clear-cooldowns': {
+      state.summonCooldownUntilTick?.clear();
+      state.gloveCooldownUntilTick = 0;
+      battle.abilities?.cooldowns.clear();
       return;
     }
     case 'collect':

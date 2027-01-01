@@ -1198,6 +1198,84 @@ function fireCadenceShot(
   }
 }
 
+function scaleAttachedStatus(status: AttachedStatusSpec, scale: number): AttachedStatusSpec {
+  if (scale === 1) return status;
+  switch (status.kind) {
+    case 'buff':
+      return {
+        ...status,
+        attackSpeedBonusPct: status.attackSpeedBonusPct * scale,
+        attackDamageBonusPct: status.attackDamageBonusPct * scale,
+      };
+    case 'thorns':
+      return { ...status, reflectPct: status.reflectPct * scale };
+    case 'vulnerable':
+      return { ...status, damageTakenBonusPct: status.damageTakenBonusPct * scale };
+    case 'freeze':
+    case 'stun':
+    case 'root':
+    case 'slow':
+    case 'charted':
+    case 'blast-forge':
+    case 'smithing':
+    case 'volley':
+      return { ...status, durationSeconds: Math.max(0.1, status.durationSeconds * scale) };
+    default:
+      return status;
+  }
+}
+
+function scaleEchoEffect(effect: AbilityEffectDefinition, scale: number): AbilityEffectDefinition {
+  if (scale === 1) return effect;
+  switch (effect.kind) {
+    case 'instant-damage':
+      return {
+        ...effect,
+        ...(effect.applyStatus ? { applyStatus: scaleAttachedStatus(effect.applyStatus, scale) } : {}),
+        ...(effect.applyStatuses
+          ? { applyStatuses: effect.applyStatuses.map(s => scaleAttachedStatus(s, scale)) }
+          : {}),
+      };
+    case 'projectile':
+      return {
+        ...effect,
+        ...(effect.targetMaxHpBonusPct !== undefined
+          ? { targetMaxHpBonusPct: effect.targetMaxHpBonusPct * scale }
+          : {}),
+        ...(effect.applyStatus ? { applyStatus: scaleAttachedStatus(effect.applyStatus, scale) } : {}),
+        ...(effect.applyStatuses
+          ? { applyStatuses: effect.applyStatuses.map(s => scaleAttachedStatus(s, scale)) }
+          : {}),
+      };
+    case 'status':
+      return { ...effect, status: scaleAttachedStatus(effect.status, scale) };
+    case 'stone-wall':
+      return {
+        ...effect,
+        maxHp: Math.max(1, Math.round(effect.maxHp * scale)),
+        durationSeconds: Math.max(0.1, effect.durationSeconds * scale),
+      };
+    case 'cloud':
+      return { ...effect, allyHealPerPulse: effect.allyHealPerPulse * scale };
+    case 'cauldron-dip':
+      return {
+        ...effect,
+        shieldMaxHpPct: effect.shieldMaxHpPct * scale,
+        paddedRefill: effect.paddedRefill * scale,
+      };
+    case 'vine-patch':
+      return {
+        ...effect,
+        durationSeconds: Math.max(0.1, effect.durationSeconds * scale),
+        rootSeconds: Math.max(0.1, effect.rootSeconds * scale),
+      };
+    case 'redirect':
+      return { ...effect, durationSeconds: Math.max(0.1, effect.durationSeconds * scale) };
+    default:
+      return effect;
+  }
+}
+
 function executeImmediateEffect(
   ctx: AbilityEngineContext,
   ownerId: EntityId,
@@ -1371,21 +1449,24 @@ function executeImmediateEffect(
       return;
     }
     case 'echo-of-knowledge': {
-      // Replay the latest recorded ally ability from the Librarian's cell with the original Attack Damage.
+      // Replay the latest recorded ally ability from the Librarian's cell scaled by echoPowerScale (default 1).
       const last = abilities.lastEcho;
       const replay = last ? ctx.abilitySession.abilitiesById[last.abilityId] : undefined;
       if (last && replay) {
+        const powerScale = effect.echoPowerScale ?? 1;
+        const scaledOwnerMaxHp = ownerMaxHp * powerScale;
+        const scaledAttackDamage = last.attackDamage * powerScale;
         for (let i = 0; i < replay.effects.length; i++) {
           executeImmediateEffect(
             ctx,
             ownerId,
             ownerCell,
-            ownerMaxHp,
+            scaledOwnerMaxHp,
             replay,
-            replay.effects[i],
+            scaleEchoEffect(replay.effects[i], powerScale),
             i,
             activationId,
-            last.attackDamage,
+            scaledAttackDamage,
           );
         }
         return;
@@ -1774,7 +1855,7 @@ export function applyAbilityCommand(
     return;
   }
 
-  if ((abilities.cooldowns.get(command.defenderId) ?? 0) > 0) {
+  if (!command.ignoreCooldown && (abilities.cooldowns.get(command.defenderId) ?? 0) > 0) {
     rejectAbility(abilities, eventId, 'on-cooldown', command.defenderId, ability.id);
     return;
   }
@@ -1808,7 +1889,7 @@ export function applyAbilityCommand(
   }
 
   const cooldownTicks = abilitySession.cooldownTicksById[ability.id];
-  if (cooldownTicks > 0) {
+  if (!command.ignoreCooldown && cooldownTicks > 0) {
     abilities.cooldowns.set(command.defenderId, cooldownTicks);
   }
 

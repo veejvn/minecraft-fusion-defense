@@ -361,6 +361,103 @@ body {
   height: 100%;
 }
 
+.mfd-battle-canvas-frame {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.mfd-battle-canvas-frame canvas {
+  display: block !important;
+  width: min(100cqw, calc(100cqh * 16 / 9)) !important;
+  height: min(100cqh, calc(100cqw * 9 / 16)) !important;
+  margin: 0 !important;
+}
+
+.mfd-playtest-stage {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  position: relative;
+}
+
+.mfd-playtest-canvas-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mfd-playtest-inspector-rail {
+  width: clamp(224px, 19vw, 284px);
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 2px solid #334155;
+  box-shadow: 0 4px 16px rgba(2, 6, 23, 0.55);
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+.mfd-playtest-inspector-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+@media (max-width: 1024px), (max-height: 540px) {
+  .mfd-playtest-stage {
+    gap: 0;
+  }
+
+  .mfd-playtest-inspector-rail[data-empty='true'] {
+    display: none;
+  }
+
+  .mfd-playtest-inspector-rail {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    z-index: 25;
+    width: min(244px, 46vw);
+    max-width: calc(100% - 8px);
+    height: auto;
+    padding: 8px;
+    gap: 6px;
+    border-width: 1.5px;
+    border-color: #475569;
+    box-shadow: -6px 0 24px rgba(2, 6, 23, 0.85);
+  }
+}
+
+@media (max-height: 440px) {
+  .mfd-playtest-inspector-rail {
+    padding: 6px;
+    gap: 5px;
+    width: min(226px, 44vw);
+  }
+
+  .mfd-playtest-inspector-stats {
+    gap: 4px;
+  }
+}
+
 @media (max-width: 900px), (max-height: 540px) {
   .mfd-modal-backdrop {
     padding: 8px;

@@ -7,6 +7,7 @@ export type AbilityCommand = {
   readonly type: 'activate-ability';
   readonly defenderId: EntityId;
   readonly targetCell?: Cell;
+  readonly ignoreCooldown?: boolean;
 };
 
 export type AbilityValidationReason =

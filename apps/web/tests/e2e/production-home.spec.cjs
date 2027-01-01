@@ -195,8 +195,11 @@ test('1366x768 laptop viewport fits with 0 scroll, verifies all Collection PNG s
 
   // 5. /playtest Campaign-parity sandbox check (1366x768 zero scroll + HUD controls + Balance Editor)
   await page.goto('/playtest');
-  await expect(page.locator('canvas')).toHaveCount(1);
-  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0);
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0, { timeout: 15000 });
+
+  await page.getByRole('button', { name: /Mode: 5-Wave/i }).click();
+  await expect(page.getByRole('button', { name: /Mode: Sandbox/i })).toBeVisible();
   await expect(page.getByText(/Failed to initialize/i)).toHaveCount(0);
 
   const playtestMetrics = await page.evaluate(() => {
@@ -239,8 +242,11 @@ test('/playtest persists tuned balance preset in localStorage across reload and 
   });
 
   await page.goto('/playtest');
-  await expect(page.locator('canvas')).toHaveCount(1);
-  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0);
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0, { timeout: 15000 });
+
+  await page.getByRole('button', { name: /Mode: 5-Wave/i }).click();
+  await expect(page.getByRole('button', { name: /Mode: Sandbox/i })).toBeVisible();
 
   await page.getByRole('button', { name: /Balance/i }).click();
   await expect(page.getByRole('heading', { name: /Live Game Balance Editor/i })).toBeVisible();
@@ -484,18 +490,27 @@ test('/playtest exposes 13 Job Site Blocks & 13 Profession Prototypes, supports 
   });
 
   await page.goto('/playtest');
-  await expect(page.locator('canvas')).toHaveCount(1);
-  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0);
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.getByText(/Loading Playtest Battlefield/i)).toHaveCount(0, { timeout: 15000 });
 
-  // Open the 13 Job Site Blocks bar and verify all 13 blocks render cleanly at 50 EM default.
+  await page.getByRole('button', { name: /Mode: 5-Wave/i }).click();
+  await expect(page.getByRole('button', { name: /Mode: Sandbox/i })).toBeVisible();
+
+  // Open the 13 Job Site Blocks modal and verify all 13 blocks render cleanly at 50 EM default without resizing canvas.
+  const canvasBoxInitial = await page.locator('canvas').boundingBox();
+  expect(canvasBoxInitial.height).toBeGreaterThan(500);
   await page.getByRole('button', { name: /Blocks \(13\)/i }).click();
-  const blocksBar = page.getByLabel('Job Site Blocks Bar');
-  await expect(blocksBar).toBeVisible();
+  const blocksModal = page.getByRole('dialog', { name: 'Job Site Blocks' });
+  await expect(blocksModal).toBeVisible();
   for (const label of ['Composter -> Farmer', 'Barrel -> Fisherman', 'Stonecutter -> Mason']) {
-    await expect(blocksBar.getByRole('button', { name: new RegExp(label, 'i') })).toBeVisible();
+    await expect(blocksModal.getByRole('button', { name: new RegExp(label, 'i') })).toBeVisible();
   }
+  await blocksModal.getByRole('button', { name: /Close \[Esc\]/i }).click();
+  const canvasBoxAfterModal = await page.locator('canvas').boundingBox();
+  expect(Math.abs(canvasBoxAfterModal.height - canvasBoxInitial.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(canvasBoxAfterModal.width - canvasBoxInitial.width)).toBeLessThanOrEqual(1);
 
-  // Switch to Free T1/T2, place a Villager at (2, 2), and fuse it with Composter -> Farmer.
+  // Switch to Free T1/T2, place a Villager at (2, 2), and fuse it with Composter -> Farmer via modal.
   await page.getByRole('button', { name: /Rules: Campaign/i }).click();
   await expect(page.getByRole('button', { name: /Rules: Free T1\/T2/i })).toBeVisible();
 
@@ -506,25 +521,45 @@ test('/playtest exposes 13 Job Site Blocks & 13 Profession Prototypes, supports 
   await page.mouse.click(cellXA, cellYA);
   await page.waitForTimeout(250);
 
-  // Equip Composter block and click the placed Villager cell to fuse into Farmer.
-  await blocksBar.getByRole('button', { name: /Composter -> Farmer/i }).click();
+  // Open Job Site Blocks modal, pick Composter -> Farmer, verify Inspector displays Farmer stats, and click placed Villager to fuse.
+  const grantEmBtn = page.getByRole('button', { name: '+500 EM' });
+  const grantEmBoxBefore = await grantEmBtn.boundingBox();
+  await page.getByRole('button', { name: /Blocks \(13\)/i }).click();
+  await page.getByRole('dialog', { name: 'Job Site Blocks' }).getByRole('button', { name: /Composter -> Farmer/i }).click();
+  const actionOverlay = page.getByRole('region', { name: 'Active Selection & Tool Actions' });
+  await expect(actionOverlay).toContainText(/HP 300/);
+  await expect(actionOverlay).toContainText(/DMG 22/);
   const canvasBoxB = await page.locator('canvas').boundingBox();
   const cellXB = canvasBoxB.x + ((100 + 2.5 * 108) / 1280) * canvasBoxB.width;
   const cellYB = canvasBoxB.y + ((22 + 2.5 * 132) / 720) * canvasBoxB.height;
   await page.mouse.click(cellXB, cellYB);
   await page.waitForTimeout(250);
 
+  // Select the fused Farmer and verify Inspector shows live HP, DMG, DPS, Seeded passive on the right side without overlapping canvas or pushing +500 EM onto a new line.
+  await page.mouse.click(cellXB, cellYB);
+  await expect(actionOverlay.getByRole('button', { name: /Farmer: Harvest Growth/i })).toBeVisible();
+  await expect(actionOverlay).toContainText(/DMG 22/);
+  await expect(actionOverlay).toContainText(/DPS 22\.0/);
+  await expect(actionOverlay).toContainText(/Seeded 3→Root 2s/);
+  const inspectorBoxDesktop = await actionOverlay.boundingBox();
+  expect(inspectorBoxDesktop).not.toBeNull();
+  expect(inspectorBoxDesktop.x).toBeGreaterThanOrEqual(canvasBoxB.x + canvasBoxB.width - 2);
+  expect(inspectorBoxDesktop.x + inspectorBoxDesktop.width).toBeLessThanOrEqual(1366);
+  expect(inspectorBoxDesktop.y + inspectorBoxDesktop.height).toBeLessThanOrEqual(768);
+  const grantEmBoxAfter = await grantEmBtn.boundingBox();
+  expect(Math.abs(grantEmBoxAfter.y - grantEmBoxBefore.y)).toBeLessThanOrEqual(1);
+
   // Verify fusion event recorded in Log.
   await page.getByRole('button', { name: /Log \(/i }).click();
   await expect(page.getByText(/item_composter_to_farmer/i)).toBeVisible();
   await page.getByRole('button', { name: /Close \[Esc\]/i }).click();
 
-  // Open Balance Editor: check Job Blocks (13) tab defaults to 50 EM & Defenders (35) includes Professions + Fletcher arrow.
+  // Open Balance Editor: check Job Blocks (13) tab defaults to tiered prices (Composter = 75 EM) & Defenders (35) includes Professions + Fletcher arrow.
   await page.getByRole('button', { name: /Balance/i }).click();
   await page.getByRole('button', { name: /Job Blocks \(13\)/i }).click();
   const composterPriceInput = page.getByLabel('Composter Price (EM)');
-  await expect(composterPriceInput).toHaveValue('50');
-  await composterPriceInput.fill('75');
+  await expect(composterPriceInput).toHaveValue('75');
+  await composterPriceInput.fill('90');
 
   await page.getByRole('button', { name: /Defenders \(35\)/i }).click();
   const defenderSelect = page.getByLabel('Select Defender');
@@ -533,6 +568,52 @@ test('/playtest exposes 13 Job Site Blocks & 13 Profession Prototypes, supports 
   await defenderSelect.selectOption('fletcher');
   await expect(page.getByLabel('Fletcher Enchanted Arrow')).toBeVisible();
   await page.getByRole('button', { name: /Close \[Esc\]/i }).click();
+
+  // Enable No Cooldown button -> summoning Iron Golem in Campaign Rules has 0s CD.
+  const noCdBtn = page.getByRole('button', { name: /No CD/i });
+  await expect(noCdBtn).toHaveAttribute('aria-pressed', 'false');
+  await noCdBtn.click();
+  await expect(noCdBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(noCdBtn).toContainText('No CD: ON');
+
+  await page.getByRole('button', { name: /Rules: Free T1\/T2/i }).click();
+  await expect(page.getByRole('button', { name: /Rules: Campaign/i })).toBeVisible();
+  const golemPlaytestCard = page.getByRole('button', { name: /Iron Golem \(50 EM\)/i });
+  await golemPlaytestCard.click();
+  const canvasBoxNoCd = await page.locator('canvas').boundingBox();
+  await page.mouse.click(
+    canvasBoxNoCd.x + ((100 + 3.5 * 108) / 1280) * canvasBoxNoCd.width,
+    canvasBoxNoCd.y + ((22 + 3.5 * 132) / 720) * canvasBoxNoCd.height,
+  );
+  await page.waitForTimeout(200);
+  await expect(golemPlaytestCard).not.toContainText(/CD \d+\.\ds/);
+
+  // Responsive check (844x390 landscape): idle inspector rail hides to preserve full battlefield; selecting a card opens right-side drawer without page scroll.
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const actionRailLocator = page.locator('[aria-label="Active Selection & Tool Actions"]');
+  await expect(actionRailLocator).toHaveAttribute('data-empty', 'true');
+  await expect(actionRailLocator).toBeHidden();
+
+  const compactMetrics = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(compactMetrics.scrollHeight).toBeLessThanOrEqual(compactMetrics.innerHeight);
+  expect(compactMetrics.scrollWidth).toBeLessThanOrEqual(compactMetrics.innerWidth);
+
+  await page.getByRole('button', { name: /Iron Golem \(50 EM\)/i }).click();
+  await expect(actionOverlay).toHaveAttribute('data-empty', 'false');
+  await expect(actionOverlay).toBeVisible();
+  const compactDrawerBox = await actionOverlay.boundingBox();
+  expect(compactDrawerBox).not.toBeNull();
+  expect(compactDrawerBox.x).toBeGreaterThan(844 / 2);
+  expect(compactDrawerBox.x + compactDrawerBox.width).toBeLessThanOrEqual(844);
+  expect(compactDrawerBox.y + compactDrawerBox.height).toBeLessThanOrEqual(390);
+  await actionOverlay.getByRole('button', { name: /Cancel placement tool/i }).click();
+  await expect(actionRailLocator).toBeHidden();
 
   // Campaign (/) must still preserve the untouched 22 MVP roster (Gate G-0).
   await page.goto('/');

@@ -136,26 +136,26 @@ Thứ tự Inputs không ảnh hưởng Recipe. Fusion được phép giữa hai
 
 ### 5.2. Chỉ số Fusion (đã cân bằng)
 
-Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner xác nhận ngày 2026-11-30). `master_trader` (HP 300, không chiến đấu) xem §7.1.
+Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; cập nhật ngày 2027-01-01). `master_trader` (HP 300, không chiến đấu, sinh `2 × 45 = 90 EM / 8s`) xem §7.1.
 
-| Fusion Defender | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Targeting |
-| --- | --- | --- | --- | --- | --- | --- |
-| Steel Guardian | 900 | 45 | 0.8 | 1.2 | 10 | `CLOSEST_TO_DEFENDER` |
-| Frost Guardian | 750 | 38 | 0.75 | 2 | 6 | `CLOSEST_TO_DEFENDER` |
-| Ice Golem | 420 | 35 | 1.1 | 7 | 2 | `CLOSEST_TO_DEFENDER` |
-| Skeleton Sniper | 260 | 50 | 0.9 | 9 | 0 | `CLOSEST_TO_BASE` |
-| Iron Ranger | 480 | 95 | 0.45 | 8 | 12 | `CLOSEST_TO_DEFENDER` |
-| Frostbite Ranger | 280 | 42 | 1 | 8 | 2 | `CLOSEST_TO_DEFENDER` |
-| Ironfang Guardian | 720 | 48 | 1.2 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` |
-| Magma Colossus | 820 | 58 | 0.75 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` |
-| Steam Warden | 560 | 40 | 0.9 | 3.5 | 4 | `CLOSEST_TO_DEFENDER` |
-| Frostfang | 380 | 46 | 1.6 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
-| Bonefang Hunter | 340 | 52 | 1.8 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
-| Infernal Archon | 320 | 62 | 0.95 | 7 | 0 | `CLOSEST_TO_BASE` |
-| Inferno Archer | 300 | 50 | 1.25 | 8 | 0 | `CLOSEST_TO_BASE` |
-| Flame Fang | 400 | 45 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
-| Alpha Wolf | 450 | 55 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` |
-| Master Trader | 300 | 0 | 1 | 0 | 0 | `CLOSEST_TO_DEFENDER` |
+| Fusion Defender | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Targeting | Đòn thường (Element / On-hit) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Steel Guardian | 900 | 45 | 0.8 | 1.2 | 10 | `CLOSEST_TO_DEFENDER` | Physical + Stun `0.6s` |
+| Frost Guardian | 750 | 38 | 0.75 | 2 | 6 | `CLOSEST_TO_DEFENDER` | Ice + Slow `-40%` (`2.5s`) |
+| Ice Golem | 420 | 35 | 1.1 | 7 | 2 | `CLOSEST_TO_DEFENDER` | Ice + Slow `-45%` (`2.5s`) |
+| Skeleton Sniper | 260 | 56 | 0.9 | 9 | 0 | `CLOSEST_TO_BASE` | Physical |
+| Iron Ranger | 420 | 105 | 0.45 | 8 | 6 | `CLOSEST_TO_DEFENDER` | Physical |
+| Frostbite Ranger | 280 | 42 | 1 | 8 | 2 | `CLOSEST_TO_DEFENDER` | Ice + Slow `-35%` (`2.5s`) |
+| Ironfang Guardian | 720 | 52 | 1.2 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` | Physical |
+| Magma Colossus | 820 | 58 | 0.75 | 1.5 | 8 | `CLOSEST_TO_DEFENDER` | Fire + Burn `25% AD/s` (`3s`) |
+| Steam Warden | 560 | 46 | 1 | 3.5 | 4 | `CLOSEST_TO_DEFENDER` | Fire + Burn `25% AD/s` (`3s`) |
+| Frostfang | 380 | 46 | 1.6 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` | Ice + Slow `-35%` (`2s`) |
+| Bonefang Hunter | 340 | 46 | 1.75 | 1.8 | 2 | `CLOSEST_TO_DEFENDER` | Physical |
+| Infernal Archon | 340 | 72 | 1 | 9 | 0 | `CLOSEST_TO_BASE` | Fire + Burn `25% AD/s` (`3s`) |
+| Inferno Archer | 300 | 52 | 1.2 | 9 | 0 | `CLOSEST_TO_BASE` | Fire + Burn `25% AD/s` (`3s`) |
+| Flame Fang | 400 | 50 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` | Fire + Burn `30% AD/s` (`3s`) |
+| Alpha Wolf | 450 | 55 | 1.7 | 1.5 | 2 | `CLOSEST_TO_DEFENDER` | Physical |
+| Master Trader | 300 | 0 | 1 | 0 | 0 | `CLOSEST_TO_DEFENDER` | Economy (`2 × 45 EM / 8s`) |
 
 **Confirmed:** Fusion Output bắt đầu ở 100% Max HP của chính nó, không kế thừa status effects tích cực hoặc tiêu cực từ input, có thể tấn công ngay khi có target hợp lệ. Không cộng chỉ số hai input.
 
@@ -168,6 +168,26 @@ HP, Damage, Attack Speed/Range và Targeting lấy theo bảng đã cân bằng 
 Fusion không tiêu Energy/Power Crystal nhưng tiêu thụ **hai Defender đang có trên sân**, và chỉ giữ lại một Fusion Defender tại Target Cell. Đây là chi phí cơ hội chiến thuật đã xác nhận từ cơ chế tiêu thụ hai Inputs.
 
 Cần đánh giá qua Playtest: sức mạnh Output so với hai Inputs; khả năng mất phòng thủ ở Source Cell; thời điểm Fusion; vai trò chiến thuật của từng Recipe. **Không đặt trước tỷ lệ sức mạnh, hệ số nâng cấp hoặc công thức cộng chỉ số.**
+
+### 5.4. Villager Profession Defenders & Job Site Blocks (`Prototype — Đã cân bằng cho /playtest`, giữ tách biệt khỏi Campaign `/` theo Gate G-0)
+
+Nguồn: `packages/game-data/entities/profession-defenders.json`, `packages/game-data/entities/job-site-blocks.json`, `packages/game-data/abilities/profession-abilities.json` & `packages/game/src/playtest/profession-playtest-defs.ts` (trạng thái `prototype`, chỉ mở trong `/playtest` cho đến khi Owner nghiệm thu mở khóa Campaign ở Gate G-4).
+
+| Profession | Job Site Block (EM) | Tổng EM (gồm Villager 50) | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Nội tại & Kỹ năng (`1` Crystal / `0s` CD) |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| Farmer | Composter (`75`) | 125 | 300 | 22 | 1.0 | 5 | 0 | Seeded `3` stack → Root `2s`; `Harvest Growth` (Root `2s`, patch `6s`) |
+| Fisherman | Barrel (`100`) | 150 | 350 | 28 | 0.95 | 4 | 3 | Hook giữ `2.2s` (`1.5×` release); `Deep Sea Catch` (kéo 3, `120% AD`) |
+| Fletcher | Fletching Table (`150`) | 200 | 220 | 26 | 1.05 | Toàn sân | 0 | Global Focus; `Infinity Volley` (`+60% AS`, Enchanted `10s`) |
+| Librarian | Lectern (`125`) | 175 | 270 | 24 | 0.85 | 7 | 0 | Enchanting Aura `×1.5`; `Echo of Knowledge` (lặp skill `3×3` ở **`75%`** sức mạnh, fallback `6` trang `125% AD`) |
+| Cleric | Brewing Stand (`100`) | 150 | 290 | 18 | 0.8 | 4 | 0 | Regen Aura `12 HP / 2s`; `Lingering Brew` (heal `20 HP/s`, dmg `60% AD/s`, `6s`) |
+| Armorer | Blast Furnace (`100`) | 150 | 380 | 25 | 0.8 | 4 | 4 | Forged Plating `+3` Armor (`3×3`); `Blast Forge` (×2 Plating + `35%` Thorns `8s`) |
+| Weaponsmith | Grindstone (`125`) | 175 | 460 | 38 | 0.85 | 1.5 | 5 | Cleave + Bloodthirst (`+12% AS/stack`, tối đa 5, `6s`); `Hunt & Return` (`400% AD` AoE) |
+| Toolsmith | Smithing Table (`100`) | 150 | 440 | 35 | 1.0 | 1.3 | 5 | Tool Belt (xoay mỗi `4s`); `Smithing Share` (`3×3` `8s`) |
+| Butcher | Smoker (`125`) | 175 | 320 | 36 | 0.9 | 4 | 2 | Prime Cut (kết liễu `<20% HP`, nảy 3 lần); `Butcher's Return` (`200% AD` khứ hồi) |
+| Leatherworker | Cauldron (`75`) | 125 | 320 | 22 | 1.0 | 2.2 | 2 | Padded Layer (`+18` Shield / `3.5s`, tối đa `54`); `Cauldron Dip` (`25% MaxHP` Shield + refill `54`, `8s`) |
+| Shepherd | Loom (`100`) | 150 | 360 | 16 ×2 | 0.9 | 2 | 3 | Bleed (`3 dmg/stack/s`, `×2` khi đi); `Wool Avalanche` (đẩy 3 ô, `120% AD`, boss `300%`) |
+| Cartographer | Cartography Table (`75`) | 125 | 250 | 24 | 0.95 | 9 | 0 | Explorer's Map (`Charted 4s`); `Charted Weakness` (`+25%` dmg trực tiếp toàn sân `8s`) |
+| Mason | Stonecutter (`125`) | 175 | 380 | 32 | 0.8 | 5 | 4 | Shatter (`50% AD` theo cột); `Stone Wall` (cả cột `320 HP`, `12s`) |
 
 ## 6. Enemy Balancing (đã cân bằng)
 
@@ -214,7 +234,7 @@ Nguồn: `packages/game-data` (dữ liệu đã cân bằng qua playtest; Owner 
 | Emerald khi Enemy chết | 0 (mọi Enemy) |
 | Village Supply Chest | +50 Emerald mỗi 10s (bấm để nhận, tối đa 1 lượt chờ) |
 | Villager | 50 EM, CD 5s, 100 HP; lứa đầu sau 4s, rồi 1×50 = 50 EM / 8s |
-| Master Trader (Villager + Villager) | 300 HP; lứa đầu sau 4s, rồi 2×25 = 50 EM / 8s |
+| Master Trader (Villager + Villager) | 300 HP; lứa đầu sau 4s, rồi 2×45 = 90 EM / 8s |
 | Emerald Harvest (Villager) / Grand Caravan (Master Trader) | +200 EM (4 item) / +250 EM (10 item), 1 Power Crystal |
 | Fusion Glove cooldown | 10s |
 | Random Energy/Crystal Item trên sân (Campaign) | Tắt |

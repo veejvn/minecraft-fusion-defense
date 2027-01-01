@@ -12,8 +12,8 @@ import {
   type PlaytestPresetConfig,
 } from './playtest-presets';
 
-/** Owner-confirmed default Job Site Block price in /playtest (2026-12-12). */
-export const DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD = 50;
+/** Fallback Job Site Block price in /playtest when priceEmerald is null. */
+export const DEFAULT_JOB_SITE_BLOCK_PRICE_EMERALD = 100;
 
 /** UI metadata for one of the 13 Prototype Job Site Blocks in /playtest. */
 export interface PlaytestJobSiteBlockMeta {
@@ -102,11 +102,11 @@ function buildProfessionPassives(id: string): Partial<PlaytestDefenderConfig> {
   switch (id) {
     case 'farmer':
       return {
-        basicAttackStatus: { kind: 'seeded', durationSeconds: 6, stacksToRoot: 4, rootDurationSeconds: 2 },
+        basicAttackStatus: { kind: 'seeded', durationSeconds: 6, stacksToRoot: 3, rootDurationSeconds: 2 },
       };
     case 'fisherman':
       return {
-        basicAttackHook: { holdSeconds: 2.5, releaseDamageMultiplier: 1.5 },
+        basicAttackHook: { holdSeconds: 2.2, releaseDamageMultiplier: 1.5 },
       };
     case 'fletcher':
       return {
@@ -119,20 +119,20 @@ function buildProfessionPassives(id: string): Partial<PlaytestDefenderConfig> {
       };
     case 'cleric':
       return {
-        regenAura: { intervalSeconds: 2, healPerPulse: 15 },
+        regenAura: { intervalSeconds: 2, healPerPulse: 12 },
       };
     case 'armorer':
       return {
-        forgedPlatingArmor: 5,
+        forgedPlatingArmor: 3,
       };
     case 'weaponsmith':
       return {
         cleave: true,
-        bloodthirst: { maxStacks: 5, attackSpeedPerStack: 0.15, durationSeconds: 5 },
+        bloodthirst: { maxStacks: 5, attackSpeedPerStack: 0.12, durationSeconds: 6 },
       };
     case 'toolsmith':
       return {
-        toolBelt: { cycleSeconds: 5 },
+        toolBelt: { cycleSeconds: 4 },
       };
     case 'butcher':
       return {
@@ -140,7 +140,7 @@ function buildProfessionPassives(id: string): Partial<PlaytestDefenderConfig> {
       };
     case 'leatherworker':
       return {
-        paddedLayer: { intervalSeconds: 3, shieldAmount: 20, maxShield: 60, idleSeconds: 4, decayPerSecond: 5 },
+        paddedLayer: { intervalSeconds: 3.5, shieldAmount: 18, maxShield: 54, idleSeconds: 4, decayPerSecond: 5 },
       };
     case 'shepherd':
       return {
@@ -206,7 +206,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
       cooldownSeconds: 0,
       requiresTarget: false,
       targetScope: 'first-enemy-per-lane',
-      effects: [{ kind: 'vine-patch', durationSeconds: 6, rootSeconds: 1.5 }],
+      effects: [{ kind: 'vine-patch', durationSeconds: 6, rootSeconds: 2 }],
     },
     {
       id: 'deep_sea_catch',
@@ -221,7 +221,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
           scope: 'closest-to-base-all-lanes',
           count: 3,
           anchorColumnOffset: 2,
-          damageMultiplier: 1,
+          damageMultiplier: 1.2,
           damageType: 'physical',
           hookedSeconds: 1.5,
         },
@@ -238,9 +238,9 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
         {
           kind: 'status',
           scope: 'self',
-          status: { kind: 'buff', attackSpeedBonusPct: 0.6, attackDamageBonusPct: 0, durationSeconds: 12 },
+          status: { kind: 'buff', attackSpeedBonusPct: 0.6, attackDamageBonusPct: 0, durationSeconds: 10 },
         },
-        { kind: 'status', scope: 'self', status: { kind: 'volley', durationSeconds: 12 } },
+        { kind: 'status', scope: 'self', status: { kind: 'volley', durationSeconds: 10 } },
       ],
     },
     {
@@ -250,7 +250,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
       cooldownSeconds: 0,
       requiresTarget: false,
       targetScope: 'self',
-      effects: [{ kind: 'echo-of-knowledge', defaultPages: 6, defaultDamageMultiplier: 1.2 }],
+      effects: [{ kind: 'echo-of-knowledge', defaultPages: 6, defaultDamageMultiplier: 1.25, echoPowerScale: 0.75 }],
     },
     {
       id: 'lingering_brew',
@@ -265,8 +265,8 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
           durationSeconds: 6,
           pulseIntervalSeconds: 1,
           forwardCells: 2,
-          allyHealPerPulse: 25,
-          enemyDamageMultiplier: 0.5,
+          allyHealPerPulse: 20,
+          enemyDamageMultiplier: 0.6,
         },
       ],
     },
@@ -279,7 +279,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
       targetScope: 'ally-3x3',
       effects: [
         { kind: 'status', scope: 'ally-3x3', status: { kind: 'blast-forge', durationSeconds: 8 } },
-        { kind: 'status', scope: 'ally-3x3', status: { kind: 'thorns', reflectPct: 0.3, durationSeconds: 8 } },
+        { kind: 'status', scope: 'ally-3x3', status: { kind: 'thorns', reflectPct: 0.35, durationSeconds: 8 } },
       ],
     },
     {
@@ -320,8 +320,8 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
         {
           kind: 'cauldron-dip',
           durationSeconds: 8,
-          shieldMaxHpPct: 0.3,
-          paddedRefill: 60,
+          shieldMaxHpPct: 0.25,
+          paddedRefill: 54,
           decayPauseSeconds: 8,
         },
       ],
@@ -338,7 +338,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
           kind: 'wool-avalanche',
           pushCells: 3,
           endColumn: BATTLEFIELD_COLUMNS,
-          damageMultiplier: 0.5,
+          damageMultiplier: 1.2,
           bossDamageMultiplier: 3,
         },
       ],
@@ -359,7 +359,7 @@ export function createProfessionAbilityDefinitions(): AbilityDefinition[] {
       cooldownSeconds: 0,
       requiresTarget: false,
       targetScope: 'column-ahead',
-      effects: [{ kind: 'stone-wall', maxHp: 400, durationSeconds: 15 }],
+      effects: [{ kind: 'stone-wall', maxHp: 320, durationSeconds: 12 }],
     },
   ];
 }

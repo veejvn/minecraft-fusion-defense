@@ -56,7 +56,7 @@ Khuếch đại đồng minh trong vùng 3×3. Đặt ở trung tâm cụm Defen
 ## 8. Kỹ năng đặc biệt — Echo of Knowledge
 
 - **Chi phí:** 1 Power Crystal · Cooldown 0s · `requiresTarget: false` · `targetScope: self`.
-- Lặp lại **Special Ability gần nhất** mà **đồng minh đứng trong 3×3 quanh Librarian** đã kích hoạt, **với sức mạnh đầy đủ**, phát ra từ vị trí Librarian (lane, cột và các chỉ số của Defender gốc tại lúc dùng).
+- Lặp lại **Special Ability gần nhất** mà **đồng minh đứng trong 3×3 quanh Librarian** đã kích hoạt, **ở mức `75%` sức mạnh** *(đã cân bằng Prototype; ban đầu là 100%)*, phát ra từ vị trí Librarian (lane, cột và Attack Damage gốc nhân `0.75`).
 - "Trong 3×3" tính **tại thời điểm đồng minh dùng kỹ năng**; vẫn lặp được nếu Defender đó đã chết/Fusion sau đó.
 - Bỏ qua Echo of Knowledge; không lặp kỹ năng kinh tế (Emerald Harvest, Grand Caravan) — Proposed, để bảo toàn kinh tế PGD-03.
 - Kỹ năng lấy bản thân làm tâm (Pack Frenzy, Glacial Fortress, Infinity Volley…) áp lên **chính Librarian**.
@@ -66,14 +66,14 @@ Khuếch đại đồng minh trong vùng 3×3. Đặt ở trung tâm cụm Defen
 
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
-| Max HP | 260 | |
-| Attack Damage | 20 | |
-| Attack Speed | 0.8 /s | |
-| Attack Range | 7 ô | |
+| Max HP | 270 | Bản cân bằng `/playtest` (khởi điểm 260) |
+| Attack Damage | 24 | Bản cân bằng `/playtest` (khởi điểm 20) |
+| Attack Speed | 0.85 /s | Bản cân bằng `/playtest` (khởi điểm 0.8 /s) |
+| Attack Range | 7 ô | Trong lane, đạn tự dẫn |
 | Armor | 0 | |
 | Targeting | `CLOSEST_TO_DEFENDER` | Trong lane, đạn tự dẫn |
 | Kéo dài Status | +50% | Lấy mạnh nhất |
-| Echo mặc định | 6 × 120% AD | |
+| Echo mặc định | 6 × 125% AD | Lặp skill đồng minh ở `75%` sức mạnh |
 
 ## 10. Điểm mạnh và điểm yếu
 

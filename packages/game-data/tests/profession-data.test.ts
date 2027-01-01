@@ -50,12 +50,18 @@ describe('Villager Profession Defenders (T-16 Phase 1, Prototype data)', () => {
 
   it('matches the Prototype stat table in the design document', () => {
     const byId = new Map(defenders.map(d => [d.id, d]));
-    expect(byId.get('farmer')?.stats).toMatchObject({ maxHp: 300, damage: 18, attackSpeed: 1.0, attackRange: 5, armor: 0 });
-    expect(byId.get('fisherman')?.stats).toMatchObject({ maxHp: 350, damage: 30, attackRange: 4, armor: 2 });
-    expect(byId.get('fletcher')?.stats.attackRange).toBe('battlefield');
-    expect(byId.get('shepherd')?.stats).toMatchObject({ damage: 14, hitsPerAttack: 2 });
-    expect(byId.get('weaponsmith')?.stats).toMatchObject({ maxHp: 450, damage: 40, attackRange: 1.5, armor: 4 });
-    expect(byId.get('mason')?.stats.armor).toBe(4);
+    expect(byId.get('farmer')?.stats).toMatchObject({ maxHp: 300, damage: 22, attackSpeed: 1.0, attackRange: 5, armor: 0 });
+    expect(byId.get('fisherman')?.stats).toMatchObject({ maxHp: 350, damage: 28, attackSpeed: 0.95, attackRange: 4, armor: 3 });
+    expect(byId.get('fletcher')?.stats).toMatchObject({ maxHp: 220, damage: 26, attackSpeed: 1.05, attackRange: 'battlefield', armor: 0 });
+    expect(byId.get('armorer')?.stats).toMatchObject({ maxHp: 380, damage: 25, attackSpeed: 0.8, attackRange: 4, armor: 4 });
+    expect(byId.get('shepherd')?.stats).toMatchObject({ maxHp: 360, damage: 16, hitsPerAttack: 2, attackRange: 2, armor: 3 });
+    expect(byId.get('weaponsmith')?.stats).toMatchObject({ maxHp: 460, damage: 38, attackSpeed: 0.85, attackRange: 1.5, armor: 5 });
+    expect(byId.get('mason')?.stats).toMatchObject({ maxHp: 380, damage: 32, armor: 4 });
+    expect(
+      jobSiteBlocks.every(
+        b => typeof b.priceEmerald === 'number' && b.priceEmerald >= 75 && b.priceEmerald <= 150,
+      ),
+    ).toBe(true);
   });
 
   it('keeps the MVP roster unchanged (Profession Defenders are post-MVP, gate G-0)', () => {

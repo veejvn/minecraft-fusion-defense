@@ -243,6 +243,7 @@ export interface PlaytestHudSnapshot {
   readonly elapsedSeconds: number;
   readonly mode: PlaytestMode;
   readonly paused: boolean;
+  readonly noCooldown: boolean;
   readonly speedMultiplier: PlaytestSpeed;
   readonly showAuxLanes: boolean;
   readonly allowMultiLaneWaves: boolean;
@@ -387,6 +388,7 @@ export class PlaytestController {
   private allowMultiLaneWaves: boolean;
   private runtime: BattleRuntime;
   private paused = false;
+  private noCooldown = false;
   private speedMultiplier: PlaytestSpeed = 1;
   private showAuxLanes: boolean;
   private selectedDefenderId: string | null = null;
@@ -483,6 +485,23 @@ export class PlaytestController {
     this.refreshAndEmit();
   }
 
+  /** Toggle bypassing and clearing all cooldowns (Summon, Fusion Glove, and Special Abilities). */
+  setNoCooldown(enabled: boolean): void {
+    if (this.noCooldown === enabled) return;
+    this.noCooldown = enabled;
+    if (enabled && this.snapshotCache.terminal === null) {
+      const raw = this.runtime.snapshot();
+      this.runtime.enqueue({ type: 'clear-cooldowns' }, raw.tick + 1);
+    }
+    this.pushLog(
+      'system',
+      'info',
+      enabled ? 'No Cooldown enabled (0s CD for Summon, Glove & Abilities)' : 'Cooldowns restored',
+    );
+    this.pushToast('info', enabled ? 'No CD ON (0s all cooldowns)' : 'No CD OFF');
+    this.refreshAndEmit();
+  }
+
   /** Select or clear the active Defender inspected in the sidebar. */
   selectDefender(defenderId: string | null): void {
     if (defenderId !== null && !this.snapshotCache.defenders.some(d => d.id === defenderId)) {
@@ -527,8 +546,8 @@ export class PlaytestController {
 
   /**
    * Fuse a Job Site Block onto a living Villager (`fuse-item` command, T-16 Phase 6).
-   * In Campaign Rules mode, deducts `block.priceEmerald` atomically and shares Fusion Glove cooldown;
-   * in Free Sandbox mode (`freeSandbox = true`), costs 0 EM and ignores Glove cooldown.
+   * In Campaign Rules mode, deducts `block.priceEmerald` atomically without consuming Fusion Glove cooldown;
+   * in Free Sandbox mode (`freeSandbox = true`), costs 0 EM.
    */
   fuseJobSiteBlock(blockId: string, targetDefenderId: string, freeSandbox = false): boolean {
     if (this.snapshotCache.terminal !== null) {
@@ -708,7 +727,10 @@ export class PlaytestController {
       return false;
     }
 
-    const res = this.runtime.enqueue({ type: 'summon', definitionId, cell }, targetTick);
+    const res = this.runtime.enqueue(
+      { type: 'summon', definitionId, cell, ...(this.noCooldown ? { ignoreCooldown: true } : {}) },
+      targetTick,
+    );
     if (res.status === 'REJECTED' || res.status === 'FAILED') {
       const msg = formatPlaytestRejection('summon', 'reason' in res ? res.reason : undefined);
       this.pushLog('summon', 'rejected', msg);
@@ -743,7 +765,15 @@ export class PlaytestController {
     }
 
     const raw = this.runtime.snapshot();
-    const res = this.runtime.enqueue({ type: 'fuse', sourceId: src, targetId: tgt }, raw.tick + 1);
+    const res = this.runtime.enqueue(
+      {
+        type: 'fuse',
+        sourceId: src,
+        targetId: tgt,
+        ...(this.noCooldown ? { ignoreCooldown: true } : {}),
+      },
+      raw.tick + 1,
+    );
     if (res.status === 'REJECTED') {
       const msg = formatPlaytestRejection('fuse', res.reason);
       this.pushLog('fusion', 'rejected', msg);
@@ -778,7 +808,12 @@ export class PlaytestController {
 
     const raw = this.runtime.snapshot();
     const res = this.runtime.enqueue(
-      { type: 'summon-fuse', definitionId, targetId: tgt },
+      {
+        type: 'summon-fuse',
+        definitionId,
+        targetId: tgt,
+        ...(this.noCooldown ? { ignoreCooldown: true } : {}),
+      },
       raw.tick + 1,
     );
     if (res.status === 'REJECTED') {
@@ -823,7 +858,12 @@ export class PlaytestController {
     const meta = existing ? DEFENDER_META_BY_ID.get(existing.definitionId) : undefined;
     const raw = this.runtime.snapshot();
     const res = this.runtime.enqueue(
-      { type: 'move-defender', defenderId: id, targetCell },
+      {
+        type: 'move-defender',
+        defenderId: id,
+        targetCell,
+        ...(this.noCooldown ? { ignoreCooldown: true } : {}),
+      },
       raw.tick + 1,
     );
     if (res.status === 'REJECTED') {
@@ -869,6 +909,7 @@ export class PlaytestController {
         type: 'activate-ability',
         defenderId: id,
         ...(targetCell ? { targetCell } : {}),
+        ...(this.noCooldown ? { ignoreCooldown: true } : {}),
       },
       raw.tick + 1,
     );
@@ -1489,7 +1530,7 @@ export class PlaytestController {
           abilityName: meta?.abilityName ?? '',
           abilitySummary: meta?.abilitySummary ?? '',
           requiresTarget: meta?.requiresTarget ?? false,
-          cooldownTicks: abilities?.cooldowns.get(entity.id) ?? 0,
+          cooldownTicks: this.noCooldown ? 0 : (abilities?.cooldowns.get(entity.id) ?? 0),
           isStunned,
           isFrozen,
           buffDamagePct,
@@ -1741,7 +1782,7 @@ export class PlaytestController {
       const cost = cfg?.summonEnergyCost ?? 0;
       const cooldownTotalSeconds = cfg?.summonCooldownSeconds ?? 0;
       const readyTick = resources?.summonCooldownUntilTick?.get(meta.id) ?? 0;
-      const remainingTicks = Math.max(0, readyTick - raw.tick);
+      const remainingTicks = this.noCooldown ? 0 : Math.max(0, readyTick - raw.tick);
       const onCooldown = remainingTicks > 0;
       const cooldownRemainingSeconds = onCooldown
         ? Number((remainingTicks / TICKS_PER_SECOND).toFixed(1))
@@ -1771,7 +1812,7 @@ export class PlaytestController {
 
     const gloveTotalSeconds = this.preset.fusionGloveCooldownSeconds ?? 0;
     const gloveReadyTick = resources?.gloveCooldownUntilTick ?? 0;
-    const gloveRemainingTicks = Math.max(0, gloveReadyTick - raw.tick);
+    const gloveRemainingTicks = this.noCooldown ? 0 : Math.max(0, gloveReadyTick - raw.tick);
     const gloveOnCooldown = gloveRemainingTicks > 0;
     const gloveRemainingSeconds = gloveOnCooldown
       ? Number((gloveRemainingTicks / TICKS_PER_SECOND).toFixed(1))
@@ -1799,6 +1840,7 @@ export class PlaytestController {
       elapsedSeconds: raw.tick / TICKS_PER_SECOND,
       mode: this.mode,
       paused: this.paused,
+      noCooldown: this.noCooldown,
       speedMultiplier: this.speedMultiplier,
       showAuxLanes: this.showAuxLanes,
       allowMultiLaneWaves: this.allowMultiLaneWaves,

@@ -61,25 +61,25 @@ Mọi Profession dùng ngoại hình Classic Villager của nghề tương ứng
 - **Proposed — Prototype:** Giá trị khởi điểm do thiết kế đưa ra để chạy thử; Owner cân bằng sau playtest.
 - **TBD:** Chưa có đủ thông tin hoặc chưa được quyết định.
 
-## 4. Bảng chỉ số đề xuất (Prototype)
+## 4. Bảng chỉ số đề xuất (Prototype — Đã cân bằng cho `/playtest`)
 
-Giá trị khởi điểm để chạy thử, cùng thang với Fusion Tier 2 hiện hành (`GAME_BALANCING.md` §5.2). Chi tiết hiệu ứng nằm trong từng hồ sơ.
+Giá trị cân bằng thử nghiệm trong `/playtest`, cùng thang với Fusion Tier 2 hiện hành (`GAME_BALANCING.md` §5.2 & §5.4). Chi tiết hiệu ứng nằm trong từng hồ sơ.
 
-| Profession | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Targeting |
-|---|---:|---:|---:|---|---:|---|
-| Farmer | 300 | 18 | 1.0 | 5 | 0 | `CLOSEST_TO_DEFENDER` |
-| Fisherman | 350 | 30 | 1.0 | 4 | 2 | `CLOSEST_TO_DEFENDER` |
-| Fletcher | 220 | 30 | 1.1 | Toàn bản đồ | 0 | `CLOSEST_TO_BASE` (toàn bản đồ) |
-| Librarian | 260 | 20 | 0.8 | 7 | 0 | `CLOSEST_TO_DEFENDER` |
-| Cleric | 280 | 15 | 0.7 | 4 | 0 | `CLOSEST_TO_DEFENDER` |
-| Armorer | 400 | 25 | 0.8 | 4 | 6 | `CLOSEST_TO_DEFENDER` |
-| Weaponsmith | 450 | 40 | 0.8 | 1.5 | 4 | Mọi Enemy trong tầm |
-| Toolsmith | 420 | 32 | 1.0 | 1.2 | 5 | `CLOSEST_TO_DEFENDER` |
-| Butcher | 300 | 35 | 0.9 | 4 | 0 | Ưu tiên dưới ngưỡng kết liễu |
-| Leatherworker | 320 | 20 | 1.0 | 2 | 2 | `CLOSEST_TO_DEFENDER` |
-| Shepherd | 330 | 14 ×2 | 0.9 | 1.2 | 2 | `CLOSEST_TO_DEFENDER` |
-| Cartographer | 240 | 22 | 0.9 | 9 | 0 | Xa căn cứ nhất trong lane |
-| Mason | 380 | 30 | 0.8 | 5 (vòng cung) | 4 | `CLOSEST_TO_DEFENDER` |
+| Profession | Block Price (EM) | HP | Damage | Attack Speed (/s) | Attack Range (ô) | Armor | Targeting |
+|---|---:|---:|---:|---:|---|---:|---|
+| Farmer | 75 | 300 | 22 | 1.0 | 5 | 0 | `CLOSEST_TO_DEFENDER` |
+| Fisherman | 100 | 350 | 28 | 0.95 | 4 | 3 | `CLOSEST_TO_DEFENDER` |
+| Fletcher | 150 | 220 | 26 | 1.05 | Toàn bản đồ | 0 | `CLOSEST_TO_BASE` (toàn bản đồ) |
+| Librarian | 125 | 270 | 24 | 0.85 | 7 | 0 | `CLOSEST_TO_DEFENDER` |
+| Cleric | 100 | 290 | 18 | 0.8 | 4 | 0 | `CLOSEST_TO_DEFENDER` |
+| Armorer | 100 | 380 | 25 | 0.8 | 4 | 4 | `CLOSEST_TO_DEFENDER` |
+| Weaponsmith | 125 | 460 | 38 | 0.85 | 1.5 | 5 | Mọi Enemy trong tầm |
+| Toolsmith | 100 | 440 | 35 | 1.0 | 1.3 | 5 | `CLOSEST_TO_DEFENDER` |
+| Butcher | 125 | 320 | 36 | 0.9 | 4 | 2 | Ưu tiên dưới ngưỡng kết liễu |
+| Leatherworker | 75 | 320 | 22 | 1.0 | 2.2 | 2 | `CLOSEST_TO_DEFENDER` |
+| Shepherd | 100 | 360 | 16 ×2 | 0.9 | 2 | 3 | `CLOSEST_TO_DEFENDER` |
+| Cartographer | 75 | 250 | 24 | 0.95 | 9 | 0 | Xa căn cứ nhất trong lane |
+| Mason | 125 | 380 | 32 | 0.8 | 5 (vòng cung) | 4 | `CLOSEST_TO_DEFENDER` |
 
 ## 5. Master Trader — Fusion cố định
 

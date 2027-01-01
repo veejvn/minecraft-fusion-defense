@@ -10,6 +10,10 @@ import {
   sanitizeBasicAttackStatus,
   type AbilityDef,
 } from './playtest-ability-editor';
+import {
+  PlaytestSelectionInspector,
+  formatCompactStatsLine,
+} from './playtest-selection-inspector';
 import type {
   PlaytestController,
   PlaytestDefenderConfig,
@@ -28,7 +32,7 @@ import type {
 } from '@mfd/game';
 
 type Status = 'loading' | 'ready' | 'error';
-type ModalKind = 'balance' | 'spawn' | 'log' | null;
+type ModalKind = 'balance' | 'spawn' | 'log' | 'blocks' | null;
 type BalanceTab = 'defenders' | 'jobBlocks' | 'enemies' | 'waves' | 'json';
 type PlacementMode = 'summon' | 'free';
 
@@ -67,7 +71,7 @@ const MAX_OWNED_WAIT_MS = 6_000;
 const DRAG_ACTIVATION_PX = 8;
 const SPEED_OPTIONS: readonly PlaytestSpeed[] = [1, 2, 4, 0.5];
 const ALL_ENEMY_IDS = ['zombie', 'husk', 'vindicator', 'pillager'] as const;
-const PLAYTEST_BALANCE_STORAGE_KEY = 'mfd_playtest_balance_preset_v1';
+const PLAYTEST_BALANCE_STORAGE_KEY = 'mfd_playtest_balance_preset_v2';
 const IS_DEV_MODE = process.env.NODE_ENV === 'development';
 
 function isValidPlaytestPresetShape(value: unknown): value is PlaytestPresetConfig {
@@ -261,7 +265,6 @@ export function PlaytestHost() {
   const showGridCoordsRef = useRef<boolean>(showGridCoords);
   showGridCoordsRef.current = showGridCoords;
 
-  const [showJobBlocksBar, setShowJobBlocksBar] = useState<boolean>(false);
   const [activeModal, setActiveModal] = useState<ModalKind>(null);
   const [balanceTab, setBalanceTab] = useState<BalanceTab>('defenders');
 
@@ -301,7 +304,9 @@ export function PlaytestHost() {
 
     const refreshScale = () => {
       try {
-        handleRef.current?.game.scale.refresh();
+        const scale = handleRef.current?.game.scale;
+        scale?.updateBounds();
+        scale?.refresh();
       } catch {
         // Ignore refresh attempts during teardown.
       }
@@ -1147,14 +1152,27 @@ export function PlaytestHost() {
     snapshot?.currentWaveIndex !== null && snapshot?.currentWaveIndex !== undefined
       ? Math.min(snapshot.totalWaves, snapshot.currentWaveIndex + 1)
       : 1;
-  const activeTier2Place =
-    tool.kind === 'place'
-      ? [...fusionDefenders, ...professionDefenders].find(f => f.id === tool.definitionId) ?? null
+  const activePlaceMeta =
+    tool.kind === 'place' && modMeta
+      ? (modMeta.defenderMeta.find(d => d.id === tool.definitionId) ?? null)
       : null;
   const activeJobBlockMeta =
     tool.kind === 'job-site-block'
       ? (snapshot?.jobSiteBlockCards.find(b => b.id === tool.blockId) ?? null)
       : null;
+  const livePreset = controller?.getPreset() ?? draftPreset;
+  const liveDefById = useMemo(
+    () => new Map((livePreset?.defenders ?? []).map(d => [d.id, d])),
+    [livePreset],
+  );
+  const liveAbilityById = useMemo(
+    () => new Map((livePreset?.abilities ?? []).map(a => [a.ownerDefenderId, a])),
+    [livePreset],
+  );
+  const metaById = useMemo(
+    () => new Map((modMeta?.defenderMeta ?? []).map(m => [m.id, m])),
+    [modMeta],
+  );
 
   return (
     <main className="mfd-shell mfd-shell-battle" style={{ position: 'relative' }}>
@@ -1510,14 +1528,16 @@ export function PlaytestHost() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 6,
-                flexWrap: 'wrap',
+                flexWrap: 'nowrap',
+                overflowX: 'auto',
+                scrollbarWidth: 'none',
                 padding: '4px 8px',
                 background: 'rgba(15, 23, 42, 0.9)',
                 border: '1px solid #334155',
                 borderRadius: 8,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap', flexShrink: 0 }}>
                 <Link
                   href="/"
                   style={{
@@ -1577,48 +1597,15 @@ export function PlaytestHost() {
 
                 <button
                   type="button"
-                  onClick={() => setShowJobBlocksBar(prev => !prev)}
-                  style={smallBtnStyle(showJobBlocksBar || tool.kind === 'job-site-block', '#facc15')}
-                  title="Show / Hide 13 Job Site Blocks to fuse onto Villagers"
+                  onClick={() => setActiveModal(prev => (prev === 'blocks' ? null : 'blocks'))}
+                  style={smallBtnStyle(activeModal === 'blocks' || tool.kind === 'job-site-block', '#facc15')}
+                  title="Open 13 Job Site Blocks modal to fuse onto Villagers"
                 >
                   ⚒ Blocks (13)
                 </button>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                {selectedDefender && (
-                  <button
-                    type="button"
-                    onClick={() => controller?.activateAbility(selectedDefender.id)}
-                    style={{ ...smallBtnStyle(true, '#38bdf8'), borderColor: '#38bdf8' }}
-                    title={`Cast ${selectedDefender.abilityName} (1 Crystal)`}
-                  >
-                    ⚡ {selectedDefender.name}: {selectedDefender.abilityName} [Space]
-                  </button>
-                )}
-
-                {activeTier2Place && (
-                  <button
-                    type="button"
-                    onClick={() => setTool({ kind: 'select' })}
-                    style={{ ...smallBtnStyle(true, '#facc15'), borderColor: '#facc15' }}
-                    title="Click to cancel Tier-2 placement tool"
-                  >
-                    Placing {activeTier2Place.isProfession ? 'Prototype' : 'T2'}: {activeTier2Place.name} ✕
-                  </button>
-                )}
-
-                {activeJobBlockMeta && (
-                  <button
-                    type="button"
-                    onClick={() => setTool({ kind: 'select' })}
-                    style={{ ...smallBtnStyle(true, '#facc15'), borderColor: '#facc15' }}
-                    title="Click to cancel Job Site Block fusion tool"
-                  >
-                    ⚒ Block: {activeJobBlockMeta.name} → {activeJobBlockMeta.professionName} ✕
-                  </button>
-                )}
-
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap', flexShrink: 0 }}>
                 <button
                   type="button"
                   onClick={() => controller?.grantEnergy()}
@@ -1632,6 +1619,15 @@ export function PlaytestHost() {
                   style={{ ...smallBtnStyle(false), color: '#7DD3FC', borderColor: '#0284c7' }}
                 >
                   +5 CR
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={Boolean(snapshot?.noCooldown)}
+                  onClick={() => controller?.setNoCooldown(!(snapshot?.noCooldown ?? false))}
+                  style={smallBtnStyle(Boolean(snapshot?.noCooldown), '#facc15')}
+                  title="Bỏ thời gian hồi của tất cả thẻ triệu hồi, Găng tay Fusion và Kỹ năng đặc biệt"
+                >
+                  {snapshot?.noCooldown ? '⚡ No CD: ON' : '⚡ No CD'}
                 </button>
                 <button
                   type="button"
@@ -1674,162 +1670,122 @@ export function PlaytestHost() {
                 </button>
               </div>
             </div>
-
-            {/* Collapsible Row 2B: 13 Job Site Blocks (Villager + Block -> Profession Fusion) */}
-            {showJobBlocksBar && (
-              <div
-                className="mfd-card mfd-hud-panel"
-                aria-label="Job Site Blocks Bar"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  flexWrap: 'wrap',
-                  padding: '4px 6px',
-                  background: 'rgba(15, 23, 42, 0.94)',
-                  borderColor: '#facc15',
-                }}
-              >
-                <span style={{ fontSize: 10, fontWeight: 700, color: '#FEF08A', marginRight: 2 }}>
-                  JOB BLOCKS → VILLAGER:
-                </span>
-                {(snapshot?.jobSiteBlockCards ?? []).map(card => {
-                  const selected = tool.kind === 'job-site-block' && tool.blockId === card.id;
-                  const isFree = placementMode === 'free';
-                  const costText = isFree ? 'FREE' : `${card.priceEmerald} EM`;
-                  const affordable = isFree || card.canAfford;
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      className="mfd-btn mfd-defender-card"
-                      disabled={snapshot?.terminal !== null}
-                      aria-label={`${card.name} -> ${card.professionName} (${costText})`}
-                      onPointerDown={e => {
-                        if (affordable) {
-                          startHudDrag(
-                            e,
-                            { kind: 'job-site-block', blockId: card.id, freeSandbox: isFree },
-                            card.spriteUrl,
-                            card.name,
-                          );
-                        }
-                      }}
-                      onClick={() => {
-                        if (suppressNextClickRef.current) {
-                          suppressNextClickRef.current = false;
-                          return;
-                        }
-                        setTool(
-                          selected
-                            ? { kind: 'select' }
-                            : { kind: 'job-site-block', blockId: card.id, freeSandbox: isFree },
-                        );
-                      }}
-                      style={{
-                        padding: '2px 5px',
-                        borderColor: selected ? '#facc15' : affordable ? '#4ade80' : '#475569',
-                        background: selected ? 'rgba(202, 138, 4, 0.28)' : '#0f172a',
-                        opacity: affordable || selected ? 1 : 0.72,
-                      }}
-                      title={`Villager + ${card.name} -> ${card.professionName} (${costText}). Click or drag onto a placed Villager.`}
-                    >
-                      <img
-                        src={card.spriteUrl}
-                        alt={card.name}
-                        width={18}
-                        height={18}
-                        draggable={false}
-                        className="mfd-pixel"
-                      />
-                      <div style={{ textAlign: 'left', lineHeight: 1.1 }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#F8FAFC' }}>
-                          {card.professionName}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 8,
-                            color: isFree ? '#38BDF8' : card.canAfford ? '#4ADE80' : '#F87171',
-                          }}
-                        >
-                          {costText}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {/* Row 3: Flex-1 5x10 Grassland Phaser Canvas Stage (matches CampaignHost) */}
           <div
-            className="mfd-battle-stage"
+            className="mfd-battle-stage mfd-playtest-stage"
             style={{
               flex: 1,
               minHeight: 0,
               minWidth: 0,
               width: '100%',
               height: '100%',
-              maxWidth: 1280,
+              maxWidth: '100%',
               marginInline: 'auto',
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
           >
-            <div
-              ref={hostRef}
-              aria-label="Phaser playtest battlefield"
-              style={{
-                width: '100%',
-                height: '100%',
-                minHeight: 0,
-                borderRadius: 10,
-                overflow: 'hidden',
-                border: '2px solid #334155',
-                background: '#090f1d',
+            <div className="mfd-playtest-canvas-wrap">
+              <div
+                ref={hostRef}
+                className="mfd-battle-canvas-frame"
+                aria-label="Phaser playtest battlefield"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  minHeight: 0,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  border: '2px solid #334155',
+                  background: '#090f1d',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              />
+
+              {status === 'loading' && (
+                <div
+                  role="status"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(9, 15, 29, 0.85)',
+                    color: '#CBD5E1',
+                    fontSize: 15,
+                    borderRadius: 10,
+                  }}
+                >
+                  Loading Playtest Battlefield...
+                </div>
+              )}
+
+              {status === 'error' && (
+                <div
+                  role="alert"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(127, 29, 29, 0.88)',
+                    color: '#FECACA',
+                    fontSize: 15,
+                    borderRadius: 10,
+                  }}
+                >
+                  Failed to initialize Playtest Phaser canvas.
+                </div>
+              )}
+            </div>
+
+            <PlaytestSelectionInspector
+              selectedDefender={selectedDefender}
+              selectedDefenderConfig={
+                selectedDefender ? (liveDefById.get(selectedDefender.definitionId) ?? null) : null
+              }
+              selectedDefenderMeta={
+                selectedDefender ? (metaById.get(selectedDefender.definitionId) ?? null) : null
+              }
+              selectedAbility={
+                selectedDefender ? (liveAbilityById.get(selectedDefender.definitionId) ?? null) : null
+              }
+              activePlaceMeta={activePlaceMeta}
+              activePlaceConfig={
+                activePlaceMeta ? (liveDefById.get(activePlaceMeta.id) ?? null) : null
+              }
+              activePlaceAbility={
+                activePlaceMeta ? (liveAbilityById.get(activePlaceMeta.id) ?? null) : null
+              }
+              activeJobBlock={activeJobBlockMeta}
+              activeJobBlockProfessionMeta={
+                activeJobBlockMeta ? (metaById.get(activeJobBlockMeta.professionId) ?? null) : null
+              }
+              activeJobBlockProfessionConfig={
+                activeJobBlockMeta ? (liveDefById.get(activeJobBlockMeta.professionId) ?? null) : null
+              }
+              activeJobBlockAbility={
+                activeJobBlockMeta ? (liveAbilityById.get(activeJobBlockMeta.professionId) ?? null) : null
+              }
+              isFreePlacement={placementMode === 'free'}
+              smallBtnStyle={smallBtnStyle}
+              onCastAbility={id => controller?.activateAbility(id)}
+              onClearSelection={() => controller?.selectDefender(null)}
+              onCancelTool={() => setTool({ kind: 'select' })}
+              onTuneDefender={id => {
+                setTuneDefenderId(id);
+                setBalanceTab('defenders');
+                setActiveModal('balance');
+              }}
+              onTuneJobBlocks={() => {
+                setBalanceTab('jobBlocks');
+                setActiveModal('balance');
               }}
             />
-
-            {status === 'loading' && (
-              <div
-                role="status"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'rgba(9, 15, 29, 0.85)',
-                  color: '#CBD5E1',
-                  fontSize: 15,
-                  borderRadius: 10,
-                }}
-              >
-                Loading Playtest Battlefield...
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div
-                role="alert"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'rgba(127, 29, 29, 0.88)',
-                  color: '#FECACA',
-                  fontSize: 15,
-                  borderRadius: 10,
-                }}
-              >
-                Failed to initialize Playtest Phaser canvas.
-              </div>
-            )}
           </div>
         </section>
       </div>
@@ -2981,7 +2937,6 @@ export function PlaytestHost() {
                           blockId: card.id,
                           freeSandbox: isFree,
                         });
-                        setShowJobBlocksBar(true);
                         setActiveModal(null);
                       }}
                     >
@@ -3171,6 +3126,104 @@ export function PlaytestHost() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: 13 Job Site Blocks (Villager + Block -> Profession Fusion) */}
+      {activeModal === 'blocks' && (
+        <div
+          className="mfd-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Job Site Blocks"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="mfd-modal"
+            style={{ maxWidth: 780, borderColor: '#facc15', display: 'flex', flexDirection: 'column', gap: 12 }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 19, color: '#FEF08A' }}>
+                  ⚒ 13 Job Site Blocks (Villager → Profession)
+                </h2>
+                <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
+                  Chọn một Job Site Block rồi click vào Villager trên sân để Fusion (
+                  {placementMode === 'free' ? 'Free T1/T2: 0 EM' : 'Campaign Rules: theo giá EM trong Balance'}).
+                </div>
+              </div>
+              <button type="button" className="mfd-btn" style={{ padding: '6px 12px' }} onClick={() => setActiveModal(null)}>
+                Close [Esc]
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))', gap: 8 }}>
+              {(snapshot?.jobSiteBlockCards ?? []).map(card => {
+                const selected = tool.kind === 'job-site-block' && tool.blockId === card.id;
+                const isFree = placementMode === 'free';
+                const costText = isFree ? 'FREE' : `${card.priceEmerald} EM`;
+                const affordable = isFree || card.canAfford;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className="mfd-btn"
+                    disabled={snapshot?.terminal !== null}
+                    aria-label={`${card.name} -> ${card.professionName} (${costText})`}
+                    onClick={() => {
+                      setTool(
+                        selected
+                          ? { kind: 'select' }
+                          : { kind: 'job-site-block', blockId: card.id, freeSandbox: isFree },
+                      );
+                      setActiveModal(null);
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      justifyContent: 'flex-start',
+                      gap: 10,
+                      background: selected ? 'rgba(202, 138, 4, 0.28)' : '#0f172a',
+                      borderColor: selected ? '#facc15' : affordable ? '#4ade80' : '#475569',
+                      opacity: affordable || selected ? 1 : 0.72,
+                    }}
+                    title={`Villager + ${card.name} -> ${card.professionName} (${costText})`}
+                  >
+                    <img
+                      src={card.spriteUrl}
+                      alt={card.name}
+                      width={32}
+                      height={32}
+                      draggable={false}
+                      className="mfd-pixel"
+                    />
+                    <div style={{ textAlign: 'left', flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#F8FAFC' }}>
+                        {card.name}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#4ADE80' }}>
+                        → {card.professionName}
+                      </div>
+                      {liveDefById.get(card.professionId) && (
+                        <div style={{ fontSize: 9.5, color: '#94A3B8', marginTop: 1 }}>
+                          {formatCompactStatsLine(liveDefById.get(card.professionId)!)}
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: isFree ? '#38BDF8' : card.canAfford ? '#FEF08A' : '#F87171',
+                        }}
+                      >
+                        {costText}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

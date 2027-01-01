@@ -86,7 +86,9 @@ export function CampaignHost({
 
     const refreshScale = () => {
       try {
-        handleRef.current?.game.scale.refresh();
+        const scale = handleRef.current?.game.scale;
+        scale?.updateBounds();
+        scale?.refresh();
       } catch {
         // Ignore refresh attempts during unmount/destroy.
       }
